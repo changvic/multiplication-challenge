@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>九九乘法大挑戰 ⭐ 小小學霸冒險</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Decorative floating background shapes -->
+  <div class="bg-decor" aria-hidden="true">
+    <div class="cloud cloud-1"></div>
+    <div class="cloud cloud-2"></div>
+    <div class="star-float sf-1">★</div>
+    <div class="star-float sf-2">✦</div>
+    <div class="star-float sf-3">★</div>
+    <div class="hill hill-left"></div>
+    <div class="hill hill-right"></div>
+  </div>
+
+  <!-- Confetti Canvas -->
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <div class="app-shell">
+    <!-- Top Utility Bar -->
+    <header class="top-bar">
+      <button id="btn-home-logo" class="brand-pill" type="button" aria-label="回到首頁">
+        <span class="brand-icon">🐻</span>
+        <span class="brand-text">九九乘法大挑戰</span>
+      </button>
+
+      <div class="top-actions">
+        <div class="star-wallet" title="累積的星星數量">
+          <span class="wallet-star">⭐</span>
+          <span id="total-stars">0</span>
+        </div>
+        <button id="btn-open-table" class="icon-pill" type="button" title="九九乘法表">
+          <span>📖</span>
+          <span class="pill-label">乘法表</span>
+        </button>
+        <button id="btn-open-stickers" class="icon-pill" type="button" title="我的貼紙簿">
+          <span>🏆</span>
+          <span class="pill-label">貼紙簿</span>
+        </button>
+        <button id="btn-toggle-sound" class="icon-pill icon-only" type="button" aria-label="開關音效" title="開關音效">
+          <span id="sound-icon">🔊</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== SCREEN 1: HOME ==================== -->
+    <main id="screen-home" class="screen active" aria-label="遊戲設定首頁">
+      <!-- Mascot Welcome Banner -->
+      <section class="hero-card">
+        <div class="mascot-wrap" id="home-mascot">
+          <svg class="mascot-svg" viewBox="0 0 120 120" aria-hidden="true">
+            <!-- Bear Ears -->
+            <circle cx="30" cy="30" r="16" fill="#D97706" />
+            <circle cx="30" cy="30" r="9" fill="#FDE68A" />
+            <circle cx="90" cy="30" r="16" fill="#D97706" />
+            <circle cx="90" cy="30" r="9" fill="#FDE68A" />
+            <!-- Bear Head -->
+            <circle cx="60" cy="64" r="42" fill="#F59E0B" />
+            <!-- Snout -->
+            <ellipse cx="60" cy="74" rx="20" ry="15" fill="#FEF3C7" />
+            <!-- Nose -->
+            <ellipse cx="60" cy="68" rx="7" ry="5" fill="#78350F" />
+            <!-- Smile -->
+            <path d="M51 77 Q60 85 69 77" stroke="#78350F" stroke-width="3.5" stroke-linecap="round" fill="none" />
+            <!-- Eyes -->
+            <circle cx="44" cy="56" r="5" fill="#1F2937" />
+            <circle cx="42.5" cy="54.2" r="1.8" fill="#FFFFFF" />
+            <circle cx="76" cy="56" r="5" fill="#1F2937" />
+            <circle cx="74.5" cy="54.2" r="1.8" fill="#FFFFFF" />
+            <!-- Cheeks -->
+            <ellipse cx="34" cy="68" rx="6.5" ry="4" fill="#FB7185" opacity="0.55" />
+            <ellipse cx="86" cy="68" rx="6.5" ry="4" fill="#FB7185" opacity="0.55" />
+            <!-- Explorer Star Hat -->
+            <path d="M40 28 Q60 12 80 28 Z" fill="#3B82F6" />
+            <circle cx="60" cy="22" r="4.5" fill="#FDE047" />
+          </svg>
+        </div>
+        <div class="hero-copy">
+          <div class="speech-bubble" id="home-greeting">
+            嗨！小冒險家！選好要挑戰的數字和難度，我們一起收集星星吧！✨
+          </div>
+        </div>
+      </section>
+
+      <!-- Step 1: Select Multiplication Tables (2~9 or Random) -->
+      <section class="setup-card">
+        <div class="section-header">
+          <div class="step-badge">1</div>
+          <div>
+            <h2 class="section-title">選擇要挑戰的乘法（可複選）</h2>
+            <p class="section-sub" id="selection-summary">目前選擇：🎲 完全隨機（2 到 9 全部）</p>
+          </div>
+        </div>
+
+        <div class="table-picker">
+          <button id="btn-random-all" class="random-pill selected" type="button">
+            <span>🎲</span>
+            <span>完全隨機 (2~9)</span>
+          </button>
+
+          <div class="number-grid" id="table-buttons" role="group" aria-label="選擇 2 到 9 的乘法">
+            <button class="num-chip" data-table="2" type="button">2</button>
+            <button class="num-chip" data-table="3" type="button">3</button>
+            <button class="num-chip" data-table="4" type="button">4</button>
+            <button class="num-chip" data-table="5" type="button">5</button>
+            <button class="num-chip" data-table="6" type="button">6</button>
+            <button class="num-chip" data-table="7" type="button">7</button>
+            <button class="num-chip" data-table="8" type="button">8</button>
+            <button class="num-chip" data-table="9" type="button">9</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Step 2: Select Difficulty (Easy / Medium / Hard) -->
+      <section class="setup-card">
+        <div class="section-header">
+          <div class="step-badge">2</div>
+          <div>
+            <h2 class="section-title">選擇挑戰難度</h2>
+            <p class="section-sub">每一關共有 10 題，答對越多星星越多！</p>
+          </div>
+        </div>
+
+        <div class="difficulty-grid" role="radiogroup" aria-label="選擇難度">
+          <button class="diff-card diff-easy selected" data-diff="easy" type="button" aria-pressed="true">
+            <div class="diff-top">
+              <span class="diff-emoji">🌱</span>
+              <span class="diff-tag">簡單</span>
+            </div>
+            <h3 class="diff-name">三選一大冒險</h3>
+            <p class="diff-desc">看題目，從 <strong>3 個選項</strong>中選出正確答案！</p>
+            <div class="diff-example">3 × 4 = ?</div>
+          </button>
+
+          <button class="diff-card diff-medium" data-diff="medium" type="button" aria-pressed="false">
+            <div class="diff-top">
+              <span class="diff-emoji">🔍</span>
+              <span class="diff-tag">中等</span>
+            </div>
+            <h3 class="diff-name">神秘空格偵探</h3>
+            <p class="diff-desc">找出算式裡<strong>藏起來的數字</strong>，從 4 個線索中破案！</p>
+            <div class="diff-example">4 × ❓ = 24</div>
+          </button>
+
+          <button class="diff-card diff-hard" data-diff="hard" type="button" aria-pressed="false">
+            <div class="diff-top">
+              <span class="diff-emoji">🚀</span>
+              <span class="diff-tag">困難</span>
+            </div>
+            <h3 class="diff-name">小小神算王</h3>
+            <p class="diff-desc">沒有選項喔！用數字鍵盤<strong>自己輸入答案</strong>！</p>
+            <div class="diff-example">7 × 8 = [ 56 ]</div>
+          </button>
+        </div>
+      </section>
+
+      <!-- Start CTA -->
+      <div class="cta-wrap">
+        <button id="btn-start-game" class="btn-primary-giant" type="button">
+          <span>🚀</span>
+          <span>開始大挑戰！</span>
+        </button>
+      </div>
+    </main>
+
+    <!-- ==================== SCREEN 2: GAMEPLAY ==================== -->
+    <main id="screen-game" class="screen" aria-label="答題挑戰畫面">
+      <!-- Progress & Status Strip -->
+      <div class="game-hud">
+        <button id="btn-exit-game" class="btn-back-mini" type="button">← 回首頁</button>
+
+        <div class="progress-wrap">
+          <div class="progress-meta">
+            <span id="hud-mode-badge" class="mode-badge">🌱 簡單</span>
+            <span id="hud-question-count" class="q-counter">第 1 / 10 題</span>
+          </div>
+          <div class="progress-track">
+            <div id="progress-fill" class="progress-fill" style="width: 10%"></div>
+          </div>
+        </div>
+
+        <div class="combo-pill" id="combo-pill" aria-live="polite">
+          <span>🔥</span>
+          <span id="combo-count">0</span>
+        </div>
+      </div>
+
+      <!-- Main Question Stage -->
+      <section class="stage-card">
+        <!-- Mascot & Feedback Line -->
+        <div class="stage-mascot-row">
+          <div class="mini-mascot" id="game-mascot" aria-hidden="true">🐻</div>
+          <div class="mascot-talk" id="game-mascot-talk" aria-live="polite">
+            仔細看看題目，你可以的！
+          </div>
+          <button id="btn-hint" class="btn-hint" type="button" title="用點點積木幫忙數一數">
+            <span>💡</span>
+            <span>點點提示</span>
+          </button>
+        </div>
+
+        <!-- Equation Display -->
+        <div class="equation-box" id="equation-box">
+          <!-- Rendered dynamically -->
+        </div>
+
+        <!-- Visual Dot Array Hint (Collapsible) -->
+        <div class="hint-panel hidden" id="hint-panel" aria-live="polite">
+          <div class="hint-caption" id="hint-caption"></div>
+          <div class="dot-groups" id="dot-groups"></div>
+        </div>
+
+        <!-- Feedback Banner (shown after answering) -->
+        <div class="feedback-banner hidden" id="feedback-banner" aria-live="assertive">
+          <div class="feedback-text" id="feedback-text"></div>
+          <button id="btn-next-question" class="btn-next hidden" type="button">下一題 →</button>
+        </div>
+
+        <!-- Answer Controls: Choice Buttons (Easy: 3, Medium: 4) -->
+        <div class="choices-grid hidden" id="choices-grid"></div>
+
+        <!-- Answer Controls: Kid Numpad (Hard) -->
+        <div class="numpad-area hidden" id="numpad-area">
+          <div class="numpad-grid">
+            <button class="pad-key" data-key="1" type="button">1</button>
+            <button class="pad-key" data-key="2" type="button">2</button>
+            <button class="pad-key" data-key="3" type="button">3</button>
+            <button class="pad-key" data-key="4" type="button">4</button>
+            <button class="pad-key" data-key="5" type="button">5</button>
+            <button class="pad-key" data-key="6" type="button">6</button>
+            <button class="pad-key" data-key="7" type="button">7</button>
+            <button class="pad-key" data-key="8" type="button">8</button>
+            <button class="pad-key" data-key="9" type="button">9</button>
+            <button class="pad-key pad-clear" data-key="clear" type="button" aria-label="清除">⌫</button>
+            <button class="pad-key" data-key="0" type="button">0</button>
+            <button class="pad-key pad-submit" data-key="submit" type="button">送出 ✓</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== SCREEN 3: RESULT ==================== -->
+    <main id="screen-result" class="screen" aria-label="過關結算畫面">
+      <section class="result-card">
+        <div class="result-stars" id="result-stars" aria-label="獲得星星">
+          <span class="r-star">⭐</span>
+          <span class="r-star">⭐</span>
+          <span class="r-star">⭐</span>
+        </div>
+
+        <h1 class="result-title" id="result-title">太棒了！大成功！</h1>
+        <p class="result-subtitle" id="result-subtitle">熊熊老師給你一個大大的讚！</p>
+
+        <div class="result-stats">
+          <div class="stat-box">
+            <div class="stat-label">答對題數</div>
+            <div class="stat-value" id="res-correct">10 / 10</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">最高連對</div>
+            <div class="stat-value" id="res-streak">10 題</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">獲得星星</div>
+            <div class="stat-value" id="res-earned">+3 ⭐</div>
+          </div>
+        </div>
+
+        <!-- Newly Unlocked Sticker Banner -->
+        <div class="unlock-banner hidden" id="unlock-banner">
+          <span class="unlock-icon" id="unlock-icon">🦊</span>
+          <div class="unlock-info">
+            <div class="unlock-tag">🎉 解鎖新貼紙！</div>
+            <div class="unlock-name" id="unlock-name">機靈小狐狸</div>
+          </div>
+        </div>
+
+        <!-- Mistakes Review Box -->
+        <div class="mistakes-box hidden" id="mistakes-box">
+          <h3 class="mistakes-title">📝 小小複習筆記（再看一次就會囉！）</h3>
+          <div class="mistakes-list" id="mistakes-list"></div>
+        </div>
+
+        <!-- Result Actions -->
+        <div class="result-actions">
+          <button id="btn-retry-mistakes" class="btn-secondary hidden" type="button">
+            <span>🔁</span>
+            <span>再練錯題</span>
+          </button>
+          <button id="btn-play-again" class="btn-primary-giant" type="button">
+            <span>🎮</span>
+            <span>再挑戰一次！</span>
+          </button>
+          <button id="btn-result-home" class="btn-outline" type="button">
+            <span>🏠</span>
+            <span>回首頁換關卡</span>
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== MODAL: MULTIPLICATION TABLE ==================== -->
+  <div class="modal-overlay hidden" id="modal-table" role="dialog" aria-modal="true" aria-labelledby="modal-table-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modal-table-title">📖 九九乘法小百科</h2>
+        <button class="modal-close" data-close="modal-table" type="button" aria-label="關閉">✕</button>
+      </div>
+      <div class="table-tabs" id="chart-tabs"></div>
+      <div class="chart-list" id="chart-list"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: STICKER BOOK ==================== -->
+  <div class="modal-overlay hidden" id="modal-stickers" role="dialog" aria-modal="true" aria-labelledby="modal-stickers-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modal-stickers-title">🏆 我的榮譽貼紙簿</h2>
+        <button class="modal-close" data-close="modal-stickers" type="button" aria-label="關閉">✕</button>
+      </div>
+      <p class="modal-desc">每累積星星或完成不同難度，就能解鎖可愛的動物貼紙喔！</p>
+      <div class="stickers-grid" id="stickers-grid"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
