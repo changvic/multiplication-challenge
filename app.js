@@ -293,6 +293,8 @@
       pachinko: document.getElementById('screen-pachinko'),
     },
     totalStars: document.getElementById('total-stars'),
+    btnOpenPachinko: document.getElementById('btn-open-pachinko'),
+    totalMarblesBadge: document.getElementById('total-marbles-badge'),
     soundIcon: document.getElementById('sound-icon'),
     btnHomeLogo: document.getElementById('btn-home-logo'),
     btnOpenProfiles: document.getElementById('btn-open-profiles'),
@@ -419,8 +421,10 @@
     el.totalStars.textContent = String(progress.totalStars);
     el.soundIcon.textContent = sfx.muted ? '🔇' : '🔊';
 
-    // Update Home saved marbles bank banner
+    // Update top bar marble badge & Home saved marbles bank banner
     const savedCount = progress.savedMarbles.length;
+    el.totalMarblesBadge.textContent = String(savedCount);
+    el.btnOpenPachinko.classList.toggle('has-marbles', savedCount > 0);
     if (savedCount > 0) {
       el.savedMarblesBanner.classList.remove('hidden');
       const rainbowCount = progress.savedMarbles.filter((m) => m.rainbow).length;
@@ -1112,12 +1116,23 @@
 
       el.pachinkoWonStars.textContent = '0';
       el.pachinkoUnlockBanner.classList.add('hidden');
-      el.pachinkoDoneActions.classList.add('hidden');
-      el.pachinkoControls.classList.remove('hidden');
       el.powerFill.style.width = '0%';
-      el.btnLaunchMarble.disabled = false;
 
-      this.loadNextMarble();
+      if (this.queue.length === 0) {
+        this.activeBall = null;
+        this.applySlotBoost(false);
+        this.renderMarbleDots();
+        el.pachinkoControls.classList.add('hidden');
+        el.pachinkoDoneActions.classList.remove('hidden');
+        el.pachinkoStatusText.textContent = '目前還沒有彈珠喔！';
+        el.pachinkoSummary.textContent = '🎯 完成任何一場九九乘法挑戰（保底送 2 顆彈珠），就能隨時來打彈珠囉！';
+      } else {
+        el.pachinkoDoneActions.classList.add('hidden');
+        el.pachinkoControls.classList.remove('hidden');
+        el.btnLaunchMarble.disabled = false;
+        this.loadNextMarble();
+      }
+
       this.running = true;
       this.loop();
     }
@@ -1950,6 +1965,12 @@
     el.btnToggleSound.addEventListener('click', () => {
       sfx.toggleMute();
       updateHeaderUI();
+    });
+
+    el.btnOpenPachinko.addEventListener('click', () => {
+      sfx.click();
+      showScreen('pachinko');
+      pachinko.startFromBank();
     });
 
     el.btnOpenProfiles.addEventListener('click', () => {

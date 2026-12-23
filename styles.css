@@ -231,6 +231,46 @@ button:focus-visible {
   box-shadow: 0 3px 0 #F59E0B;
 }
 
+.marble-wallet {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #FDF2F8;
+  border: 2px solid #F472B6;
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-weight: 900;
+  font-size: 0.94rem;
+  color: #9D174D;
+  box-shadow: 0 3px 0 #EC4899;
+  transition: transform 0.12s;
+}
+.marble-wallet:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #EC4899;
+}
+.marble-wallet.has-marbles {
+  background: linear-gradient(135deg, #FCE7F3 0%, #FEF3C7 100%);
+  border-color: #EC4899;
+}
+.marble-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #EC4899;
+  color: #FFFFFF;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+.marble-wallet:not(.has-marbles) .marble-badge {
+  background: #94A3B8;
+}
+
 .icon-pill {
   display: inline-flex;
   align-items: center;

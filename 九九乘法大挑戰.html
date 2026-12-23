@@ -241,6 +241,46 @@ button:focus-visible {
   box-shadow: 0 3px 0 #F59E0B;
 }
 
+.marble-wallet {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #FDF2F8;
+  border: 2px solid #F472B6;
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-weight: 900;
+  font-size: 0.94rem;
+  color: #9D174D;
+  box-shadow: 0 3px 0 #EC4899;
+  transition: transform 0.12s;
+}
+.marble-wallet:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #EC4899;
+}
+.marble-wallet.has-marbles {
+  background: linear-gradient(135deg, #FCE7F3 0%, #FEF3C7 100%);
+  border-color: #EC4899;
+}
+.marble-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #EC4899;
+  color: #FFFFFF;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+.marble-wallet:not(.has-marbles) .marble-badge {
+  background: #94A3B8;
+}
+
 .icon-pill {
   display: inline-flex;
   align-items: center;
@@ -1853,6 +1893,11 @@ button:focus-visible {
           <span class="wallet-star">⭐</span>
           <span id="total-stars">0</span>
         </div>
+        <button id="btn-open-pachinko" class="marble-wallet" type="button" title="打開星光夜市打彈珠台">
+          <span>🎯</span>
+          <span class="pill-label">彈珠台</span>
+          <span id="total-marbles-badge" class="marble-badge">0</span>
+        </button>
         <button id="btn-open-table" class="icon-pill" type="button" title="九九乘法表">
           <span>📖</span>
           <span class="pill-label">乘法表</span>
@@ -2582,6 +2627,8 @@ button:focus-visible {
       pachinko: document.getElementById('screen-pachinko'),
     },
     totalStars: document.getElementById('total-stars'),
+    btnOpenPachinko: document.getElementById('btn-open-pachinko'),
+    totalMarblesBadge: document.getElementById('total-marbles-badge'),
     soundIcon: document.getElementById('sound-icon'),
     btnHomeLogo: document.getElementById('btn-home-logo'),
     btnOpenProfiles: document.getElementById('btn-open-profiles'),
@@ -2708,8 +2755,10 @@ button:focus-visible {
     el.totalStars.textContent = String(progress.totalStars);
     el.soundIcon.textContent = sfx.muted ? '🔇' : '🔊';
 
-    // Update Home saved marbles bank banner
+    // Update top bar marble badge & Home saved marbles bank banner
     const savedCount = progress.savedMarbles.length;
+    el.totalMarblesBadge.textContent = String(savedCount);
+    el.btnOpenPachinko.classList.toggle('has-marbles', savedCount > 0);
     if (savedCount > 0) {
       el.savedMarblesBanner.classList.remove('hidden');
       const rainbowCount = progress.savedMarbles.filter((m) => m.rainbow).length;
@@ -3401,12 +3450,23 @@ button:focus-visible {
 
       el.pachinkoWonStars.textContent = '0';
       el.pachinkoUnlockBanner.classList.add('hidden');
-      el.pachinkoDoneActions.classList.add('hidden');
-      el.pachinkoControls.classList.remove('hidden');
       el.powerFill.style.width = '0%';
-      el.btnLaunchMarble.disabled = false;
 
-      this.loadNextMarble();
+      if (this.queue.length === 0) {
+        this.activeBall = null;
+        this.applySlotBoost(false);
+        this.renderMarbleDots();
+        el.pachinkoControls.classList.add('hidden');
+        el.pachinkoDoneActions.classList.remove('hidden');
+        el.pachinkoStatusText.textContent = '目前還沒有彈珠喔！';
+        el.pachinkoSummary.textContent = '🎯 完成任何一場九九乘法挑戰（保底送 2 顆彈珠），就能隨時來打彈珠囉！';
+      } else {
+        el.pachinkoDoneActions.classList.add('hidden');
+        el.pachinkoControls.classList.remove('hidden');
+        el.btnLaunchMarble.disabled = false;
+        this.loadNextMarble();
+      }
+
       this.running = true;
       this.loop();
     }
@@ -4239,6 +4299,12 @@ button:focus-visible {
     el.btnToggleSound.addEventListener('click', () => {
       sfx.toggleMute();
       updateHeaderUI();
+    });
+
+    el.btnOpenPachinko.addEventListener('click', () => {
+      sfx.click();
+      showScreen('pachinko');
+      pachinko.startFromBank();
     });
 
     el.btnOpenProfiles.addEventListener('click', () => {
