@@ -122,23 +122,63 @@
   const sfx = new SoundFX();
 
   /* -------------------- PERSISTENT PROGRESS -------------------- */
+  function defaultModeStat() {
+    return { played: 0, bestScore: 0, bestStreak: 0, perfect: 0 };
+  }
+
   function loadProgress() {
     try {
       const raw = JSON.parse(localStorage.getItem('mul99_progress') || '{}');
+      const ms = raw.modeStats || {};
       return {
         totalStars: Number(raw.totalStars) || 0,
         gamesPlayed: Number(raw.gamesPlayed) || 0,
         perfectGames: Number(raw.perfectGames) || 0,
         clearedModes: Array.isArray(raw.clearedModes) ? raw.clearedModes : [],
         unlockedStickers: Array.isArray(raw.unlockedStickers) ? raw.unlockedStickers : [],
+        totalMarblesShot: Number(raw.totalMarblesShot) || 0,
+        totalPachinkoStars: Number(raw.totalPachinkoStars) || 0,
+        bestPachinkoStars: Number(raw.bestPachinkoStars) || 0,
+        savedMarbles: Array.isArray(raw.savedMarbles) ? raw.savedMarbles : [],
+        modeStats: {
+          easy: { ...defaultModeStat(), ...(ms.easy || {}) },
+          medium: { ...defaultModeStat(), ...(ms.medium || {}) },
+          hard: { ...defaultModeStat(), ...(ms.hard || {}) },
+        },
+        history: Array.isArray(raw.history) ? raw.history : [],
       };
     } catch {
-      return { totalStars: 0, gamesPlayed: 0, perfectGames: 0, clearedModes: [], unlockedStickers: [] };
+      return {
+        totalStars: 0,
+        gamesPlayed: 0,
+        perfectGames: 0,
+        clearedModes: [],
+        unlockedStickers: [],
+        totalMarblesShot: 0,
+        totalPachinkoStars: 0,
+        bestPachinkoStars: 0,
+        savedMarbles: [],
+        modeStats: {
+          easy: defaultModeStat(),
+          medium: defaultModeStat(),
+          hard: defaultModeStat(),
+        },
+        history: [],
+      };
     }
   }
 
   function saveProgress(p) {
     localStorage.setItem('mul99_progress', JSON.stringify(p));
+  }
+
+  function formatNowShort() {
+    const d = new Date();
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    const dd = String(d.getDate()).padStart(2, '0');
+    const hh = String(d.getHours()).padStart(2, '0');
+    const min = String(d.getMinutes()).padStart(2, '0');
+    return `${mm}/${dd} ${hh}:${min}`;
   }
 
   let progress = loadProgress();
@@ -161,6 +201,7 @@
     pachinkoMarbles: 0,
     pachinkoHasRainbow: false,
     pachinkoPlayed: false,
+    lastHistoryId: null,
   };
 
   /* -------------------- DOM REFERENCES -------------------- */
@@ -175,8 +216,13 @@
     soundIcon: document.getElementById('sound-icon'),
     btnHomeLogo: document.getElementById('btn-home-logo'),
     btnOpenTable: document.getElementById('btn-open-table'),
+    btnOpenRecords: document.getElementById('btn-open-records'),
     btnOpenStickers: document.getElementById('btn-open-stickers'),
     btnToggleSound: document.getElementById('btn-toggle-sound'),
+
+    savedMarblesBanner: document.getElementById('saved-marbles-banner'),
+    savedMarblesLabel: document.getElementById('saved-marbles-label'),
+    btnHomePachinko: document.getElementById('btn-home-pachinko'),
 
     btnRandomAll: document.getElementById('btn-random-all'),
     tableButtons: document.querySelectorAll('.num-chip'),
@@ -242,6 +288,11 @@
     chartList: document.getElementById('chart-list'),
     modalStickers: document.getElementById('modal-stickers'),
     stickersGrid: document.getElementById('stickers-grid'),
+    modalRecords: document.getElementById('modal-records'),
+    recordsOverview: document.getElementById('records-overview'),
+    modeRecordsGrid: document.getElementById('mode-records-grid'),
+    historyList: document.getElementById('history-list'),
+    btnResetRecords: document.getElementById('btn-reset-records'),
     confettiCanvas: document.getElementById('confetti-canvas'),
   };
 
@@ -273,6 +324,18 @@
   function updateHeaderUI() {
     el.totalStars.textContent = String(progress.totalStars);
     el.soundIcon.textContent = sfx.muted ? '🔇' : '🔊';
+
+    // Update Home saved marbles bank banner
+    const savedCount = progress.savedMarbles.length;
+    if (savedCount > 0) {
+      el.savedMarblesBanner.classList.remove('hidden');
+      const rainbowCount = progress.savedMarbles.filter((m) => m.rainbow).length;
+      el.savedMarblesLabel.textContent = rainbowCount > 0
+        ? `你還有 ${savedCount} 顆彈珠可以打！（含 ${rainbowCount} 顆🌈彩虹珠）`
+        : `你還有 ${savedCount} 顆彈珠還沒打喔！`;
+    } else {
+      el.savedMarblesBanner.classList.add('hidden');
+    }
   }
 
   /* -------------------- SETUP SCREEN LOGIC -------------------- */
@@ -675,6 +738,52 @@
     }
   }
 
+  /* -------------------- DIFFICULTY REWARD PLANNER -------------------- */
+  function computeMarbleReward(difficulty, correctCount, total) {
+    const ratio = total > 0 ? correctCount / total : 0;
+    // Guaranteed minimum: 2 marbles across all difficulties
+    let count = 2;
+    let rainbowCount = 0;
+    let boosted = false;
+
+    if (difficulty === 'easy') {
+      if (ratio === 1) count = 4;
+      else if (ratio >= 0.7) count = 3;
+      else count = 2;
+    } else if (difficulty === 'medium') {
+      if (ratio === 1) {
+        count = 5;
+        rainbowCount = 1;
+      } else if (ratio >= 0.7) {
+        count = 4;
+      } else {
+        count = 2;
+      }
+    } else {
+      // hard
+      if (ratio === 1) {
+        count = 7;
+        rainbowCount = 2;
+        boosted = true; // Upgrades outer jackpot slots to +8⭐
+      } else if (ratio >= 0.7) {
+        count = 5;
+        rainbowCount = 1;
+      } else {
+        count = 2;
+      }
+    }
+
+    const marbles = [];
+    const normalCount = Math.max(0, count - rainbowCount);
+    for (let i = 0; i < normalCount; i++) {
+      marbles.push({ rainbow: false, boosted });
+    }
+    for (let i = 0; i < rainbowCount; i++) {
+      marbles.push({ rainbow: true, boosted });
+    }
+    return { count, rainbowCount, boosted, marbles };
+  }
+
   /* -------------------- RESULT SCREEN & REWARDS -------------------- */
   function finishGame() {
     const total = state.questions.length;
@@ -683,7 +792,10 @@
     if (ratio === 1) earnedStars = 3;
     else if (ratio >= 0.7) earnedStars = 2;
 
-    // Update persistent progress
+    // Compute difficulty-based marble reward (min 2 guaranteed)
+    const reward = computeMarbleReward(state.difficulty, state.correctCount, total);
+
+    // Update persistent progress & mode stats
     progress.totalStars += earnedStars;
     progress.gamesPlayed += 1;
     if (ratio === 1 && total >= TOTAL_QUESTIONS) {
@@ -691,6 +803,37 @@
     }
     if (!progress.clearedModes.includes(state.difficulty)) {
       progress.clearedModes.push(state.difficulty);
+    }
+
+    const ms = progress.modeStats[state.difficulty] || defaultModeStat();
+    ms.played += 1;
+    if (state.correctCount > ms.bestScore) ms.bestScore = state.correctCount;
+    if (state.maxStreak > ms.bestStreak) ms.bestStreak = state.maxStreak;
+    if (ratio === 1) ms.perfect += 1;
+    progress.modeStats[state.difficulty] = ms;
+
+    // Deposit earned marbles into persistent marble bank (cap at 20 to keep UI tidy)
+    progress.savedMarbles = progress.savedMarbles.concat(reward.marbles).slice(-20);
+
+    // Append to recent history (keep latest 15)
+    const historyId = Date.now();
+    state.lastHistoryId = historyId;
+    const tablesText = state.isRandomAll
+      ? '完全隨機'
+      : `${state.selectedTables.slice().sort((a, b) => a - b).join('、')} 的乘法`;
+    progress.history.unshift({
+      id: historyId,
+      time: formatNowShort(),
+      difficulty: state.difficulty,
+      tablesText,
+      correct: state.correctCount,
+      total,
+      quizStars: earnedStars,
+      marblesEarned: reward.count,
+      pachinkoStars: 0,
+    });
+    if (progress.history.length > 15) {
+      progress.history = progress.history.slice(0, 15);
     }
 
     // Check for newly unlocked sticker
@@ -759,21 +902,18 @@
       el.btnRetryMistakes.classList.add('hidden');
     }
 
-    // Prepare Pachinko Bonus Game reward marbles
+    // Prepare Pachinko Bonus Game button label
     state.pachinkoPlayed = false;
-    if (ratio === 1) {
-      state.pachinkoMarbles = 6;
-      state.pachinkoHasRainbow = true;
-      el.btnPachinkoLabel.textContent = '去玩打彈珠！（送 6 顆含🌈彩虹珠）';
-    } else if (ratio >= 0.7) {
-      state.pachinkoMarbles = 4;
-      state.pachinkoHasRainbow = false;
-      el.btnPachinkoLabel.textContent = '去玩打彈珠！（送 4 顆彈珠）';
-    } else {
-      state.pachinkoMarbles = 2;
-      state.pachinkoHasRainbow = false;
-      el.btnPachinkoLabel.textContent = '去玩打彈珠！（送 2 顆彈珠）';
+    state.pachinkoMarbles = reward.count;
+    state.pachinkoHasRainbow = reward.rainbowCount > 0;
+
+    let bonusDesc = `送 ${reward.count} 顆彈珠`;
+    if (reward.boosted) {
+      bonusDesc = `送 ${reward.count} 顆（含 ${reward.rainbowCount} 顆🌈＋大獎+8⭐）`;
+    } else if (reward.rainbowCount > 0) {
+      bonusDesc = `送 ${reward.count} 顆（含 ${reward.rainbowCount} 顆🌈雙倍珠）`;
     }
+    el.btnPachinkoLabel.textContent = `去玩打彈珠！（${bonusDesc}）`;
     el.btnGoPachinko.classList.remove('hidden');
   }
 
@@ -865,14 +1005,10 @@
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
-    start(totalMarbles, hasRainbow) {
+    startFromBank() {
       this.stop();
       this.resizeHiDPI();
-      this.queue = [];
-      for (let i = 0; i < totalMarbles; i++) {
-        const isRainbow = hasRainbow && i === totalMarbles - 1;
-        this.queue.push({ rainbow: isRainbow });
-      }
+      this.queue = progress.savedMarbles.slice();
       this.wonStars = 0;
       this.floatingTexts = [];
       this.charging = false;
@@ -892,6 +1028,14 @@
       this.loop();
     }
 
+    applySlotBoost(isBoosted) {
+      const topVal = isBoosted ? 8 : 5;
+      this.slots[0].stars = topVal;
+      this.slots[0].label = `+${topVal}⭐`;
+      this.slots[5].stars = topVal;
+      this.slots[5].label = `+${topVal}⭐`;
+    }
+
     stop() {
       this.running = false;
       this.charging = false;
@@ -909,21 +1053,29 @@
         return;
       }
       const next = this.queue[0];
+      this.applySlotBoost(Boolean(next.boosted));
       this.activeBall = {
         x: this.LANE_X,
         y: this.PLUNGER_BASE_Y - this.BALL_R,
         vx: 0,
         vy: 0,
-        rainbow: next.rainbow,
+        rainbow: Boolean(next.rainbow),
+        boosted: Boolean(next.boosted),
         state: 'ready', // 'ready' | 'flying'
         inPlayfield: false,
         stuckFrames: 0,
       };
       this.renderMarbleDots();
       el.btnLaunchMarble.disabled = false;
-      el.pachinkoStatusText.textContent = next.rainbow
-        ? '🌈 壓軸彩虹加倍彈珠！進洞星星 ×2 喔！'
-        : '按住下方按鈕蓄力，放開發射彈珠！';
+      if (next.rainbow && next.boosted) {
+        el.pachinkoStatusText.textContent = '🌈 神算彩虹珠！進洞 ×2，兩側大獎洞升級 +8⭐！';
+      } else if (next.rainbow) {
+        el.pachinkoStatusText.textContent = '🌈 彩虹加倍彈珠！進洞星星直接 ×2 喔！';
+      } else if (next.boosted) {
+        el.pachinkoStatusText.textContent = '🚀 困難滿分升級台！兩側大獎洞變成 +8⭐ 喔！';
+      } else {
+        el.pachinkoStatusText.textContent = '按住下方按鈕蓄力，放開發射彈珠！';
+      }
     }
 
     renderMarbleDots() {
@@ -1198,6 +1350,21 @@
     onMarbleScored(x, y, gained, wasRainbow) {
       this.wonStars += gained;
       progress.totalStars += gained;
+      progress.totalMarblesShot += 1;
+      progress.totalPachinkoStars += gained;
+      if (this.wonStars > progress.bestPachinkoStars) {
+        progress.bestPachinkoStars = this.wonStars;
+      }
+
+      // Consume marble from both live queue and persistent marble bank immediately
+      this.queue.shift();
+      progress.savedMarbles.shift();
+
+      // Update latest history item with pachinko bonus stars
+      if (state.lastHistoryId) {
+        const rec = progress.history.find((h) => h.id === state.lastHistoryId);
+        if (rec) rec.pachinkoStars = (rec.pachinkoStars || 0) + gained;
+      }
 
       // Check if bonus stars unlocked a new sticker!
       STICKERS.forEach((st) => {
@@ -1227,8 +1394,6 @@
         el.pachinkoStatusText.textContent = `太棒了！獲得 +${gained} 顆星星！⭐`;
       }
 
-      // Consume marble and load next
-      this.queue.shift();
       this.activeBall = null;
       this.renderMarbleDots();
 
@@ -1485,6 +1650,62 @@
     });
   }
 
+  function renderRecordsModal() {
+    el.recordsOverview.innerHTML = `
+      <div class="rec-stat-card">
+        <div class="rec-stat-label">累積挑戰次數</div>
+        <div class="rec-stat-val">${progress.gamesPlayed} 次</div>
+      </div>
+      <div class="rec-stat-card">
+        <div class="rec-stat-label">累積獲得星星</div>
+        <div class="rec-stat-val">⭐ ${progress.totalStars}</div>
+      </div>
+      <div class="rec-stat-card">
+        <div class="rec-stat-label">彈珠累積贏得</div>
+        <div class="rec-stat-val">🎯 +${progress.totalPachinkoStars} ⭐</div>
+      </div>
+      <div class="rec-stat-card">
+        <div class="rec-stat-label">單局彈珠最高紀錄</div>
+        <div class="rec-stat-val">🏆 +${progress.bestPachinkoStars} ⭐</div>
+      </div>
+    `;
+
+    const modeMeta = [
+      { key: 'easy', label: '🌱 簡單' },
+      { key: 'medium', label: '🔍 中等' },
+      { key: 'hard', label: '🚀 困難' },
+    ];
+    el.modeRecordsGrid.innerHTML = modeMeta.map((m) => {
+      const st = progress.modeStats[m.key] || defaultModeStat();
+      return `
+        <div class="mode-rec-box ${m.key}">
+          <div class="mode-rec-title">${m.label}</div>
+          <div class="mode-rec-line">過關：${st.played} 次</div>
+          <div class="mode-rec-line">最高：${st.bestScore} / 10</div>
+          <div class="mode-rec-line">滿分：${st.perfect} 次</div>
+        </div>
+      `;
+    }).join('');
+
+    const diffNames = { easy: '🌱 簡單', medium: '🔍 中等', hard: '🚀 困難' };
+    if (progress.history.length === 0) {
+      el.historyList.innerHTML = '<div class="history-empty">還沒有挑戰紀錄，快去完成第一場挑戰吧！🚀</div>';
+    } else {
+      el.historyList.innerHTML = progress.history.map((h) => {
+        const pachinkoText = h.pachinkoStars > 0 ? ` ＋ 彈珠 +${h.pachinkoStars}⭐` : '';
+        return `
+          <div class="history-row">
+            <div class="history-left">
+              <div>${diffNames[h.difficulty] || h.difficulty}・${h.tablesText}（答對 ${h.correct}/${h.total}）</div>
+              <div class="history-meta">${h.time}・送 ${h.marblesEarned} 顆彈珠</div>
+            </div>
+            <div class="history-right">+${h.quizStars}⭐${pachinkoText}</div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
   function openModal(modalEl) {
     sfx.click();
     modalEl.classList.remove('hidden');
@@ -1558,9 +1779,29 @@
       openModal(el.modalTable);
     });
 
+    el.btnOpenRecords.addEventListener('click', () => {
+      renderRecordsModal();
+      openModal(el.modalRecords);
+    });
+
     el.btnOpenStickers.addEventListener('click', () => {
       renderStickersModal();
       openModal(el.modalStickers);
+    });
+
+    el.btnResetRecords.addEventListener('click', () => {
+      if (window.confirm('確定要清除所有的星星、貼紙、彈珠與冒險紀錄嗎？清除後無法復原喔！')) {
+        localStorage.removeItem('mul99_progress');
+        progress = loadProgress();
+        updateHeaderUI();
+        renderRecordsModal();
+      }
+    });
+
+    el.btnHomePachinko.addEventListener('click', () => {
+      sfx.click();
+      showScreen('pachinko');
+      pachinko.startFromBank();
     });
 
     document.querySelectorAll('.modal-close').forEach((btn) => {
@@ -1570,7 +1811,7 @@
       });
     });
 
-    [el.modalTable, el.modalStickers].forEach((overlay) => {
+    [el.modalTable, el.modalStickers, el.modalRecords].forEach((overlay) => {
       overlay.addEventListener('click', (e) => {
         if (e.target === overlay) closeModal(overlay);
       });
@@ -1649,7 +1890,7 @@
     // Physical keyboard support for Hard mode & Next question
     document.addEventListener('keydown', (e) => {
       if (!el.screens.game.classList.contains('active')) return;
-      if (!el.modalTable.classList.contains('hidden') || !el.modalStickers.classList.contains('hidden')) return;
+      if (!el.modalTable.classList.contains('hidden') || !el.modalStickers.classList.contains('hidden') || !el.modalRecords.classList.contains('hidden')) return;
 
       if (!el.btnNextQuestion.classList.contains('hidden') && e.key === 'Enter') {
         e.preventDefault();
@@ -1675,7 +1916,7 @@
     el.btnGoPachinko.addEventListener('click', () => {
       sfx.click();
       showScreen('pachinko');
-      pachinko.start(state.pachinkoMarbles, state.pachinkoHasRainbow);
+      pachinko.startFromBank();
     });
     el.btnPlayAgain.addEventListener('click', () => startGame());
     el.btnRetryMistakes.addEventListener('click', () => {

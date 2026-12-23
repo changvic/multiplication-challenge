@@ -41,6 +41,10 @@
           <span>📖</span>
           <span class="pill-label">乘法表</span>
         </button>
+        <button id="btn-open-records" class="icon-pill" type="button" title="冒險紀錄">
+          <span>📊</span>
+          <span class="pill-label">紀錄</span>
+        </button>
         <button id="btn-open-stickers" class="icon-pill" type="button" title="我的貼紙簿">
           <span>🏆</span>
           <span class="pill-label">貼紙簿</span>
@@ -90,6 +94,15 @@
         </div>
       </section>
 
+      <!-- Saved Marbles Banner (shown if kid has unused marbles saved) -->
+      <div class="saved-marbles-banner hidden" id="saved-marbles-banner">
+        <div class="saved-marbles-text">
+          <span>🎪</span>
+          <span id="saved-marbles-label">你還有 4 顆彈珠還沒打喔！</span>
+        </div>
+        <button id="btn-home-pachinko" class="btn-mini-pachinko" type="button">🎯 馬上打彈珠</button>
+      </div>
+
       <!-- Step 1: Select Multiplication Tables (2~9 or Random) -->
       <section class="setup-card">
         <div class="section-header">
@@ -137,6 +150,7 @@
             </div>
             <h3 class="diff-name">三選一大冒險</h3>
             <p class="diff-desc">看題目，從 <strong>3 個選項</strong>中選出正確答案！</p>
+            <div class="diff-reward">🎯 彈珠獎勵：保底 2 顆，最高 4 顆</div>
             <div class="diff-example">3 × 4 = ?</div>
           </button>
 
@@ -147,6 +161,7 @@
             </div>
             <h3 class="diff-name">神秘空格偵探</h3>
             <p class="diff-desc">找出算式裡<strong>藏起來的數字</strong>，從 4 個線索中破案！</p>
+            <div class="diff-reward">🎯 保底 2 顆，滿分 5 顆含🌈雙倍珠</div>
             <div class="diff-example">4 × ❓ = 24</div>
           </button>
 
@@ -157,6 +172,7 @@
             </div>
             <h3 class="diff-name">小小神算王</h3>
             <p class="diff-desc">沒有選項喔！用數字鍵盤<strong>自己輸入答案</strong>！</p>
+            <div class="diff-reward">🎯 保底 2 顆，滿分 7 顆＋大獎升級 +8⭐</div>
             <div class="diff-example">7 × 8 = [ 56 ]</div>
           </button>
         </div>
@@ -397,6 +413,29 @@
       </div>
       <p class="modal-desc">每累積星星或完成不同難度，就能解鎖可愛的動物貼紙喔！</p>
       <div class="stickers-grid" id="stickers-grid"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADVENTURE RECORDS ==================== -->
+  <div class="modal-overlay hidden" id="modal-records" role="dialog" aria-modal="true" aria-labelledby="modal-records-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modal-records-title">📊 我的冒險紀錄</h2>
+        <button class="modal-close" data-close="modal-records" type="button" aria-label="關閉">✕</button>
+      </div>
+      <p class="modal-desc">所有挑戰成績與打彈珠紀錄都會自動保存在這台裝置上喔！</p>
+
+      <div class="records-overview" id="records-overview"></div>
+
+      <h3 class="records-section-title">🏅 各難度最佳戰績</h3>
+      <div class="mode-records-grid" id="mode-records-grid"></div>
+
+      <h3 class="records-section-title">🕒 最近挑戰紀錄</h3>
+      <div class="history-list" id="history-list"></div>
+
+      <div class="records-footer">
+        <button id="btn-reset-records" class="btn-danger-ghost" type="button">🗑️ 清除所有紀錄</button>
+      </div>
     </div>
   </div>
 

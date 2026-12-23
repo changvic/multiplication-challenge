@@ -456,6 +456,50 @@ button:focus-visible {
   color: var(--text-muted);
   flex: 1;
 }
+.diff-reward {
+  margin-top: 4px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #B45309;
+  background: rgba(254, 243, 199, 0.75);
+  border-radius: 8px;
+  padding: 4px 8px;
+}
+
+.saved-marbles-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: linear-gradient(135deg, #FDF2F8 0%, #FFFBEB 100%);
+  border: 3px solid #F472B6;
+  border-radius: 20px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-card);
+  flex-wrap: wrap;
+}
+.saved-marbles-text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+  font-weight: 900;
+  color: #9D174D;
+}
+.btn-mini-pachinko {
+  background: linear-gradient(135deg, #EC4899, #F59E0B);
+  color: #FFFFFF;
+  border-radius: 999px;
+  padding: 8px 16px;
+  font-size: 0.92rem;
+  font-weight: 900;
+  box-shadow: 0 4px 0 #BE185D;
+}
+.btn-mini-pachinko:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #BE185D;
+}
 .diff-example {
   margin-top: 6px;
   background: rgba(255, 255, 255, 0.85);
@@ -1412,6 +1456,128 @@ button:focus-visible {
   font-size: 0.76rem;
   font-weight: 700;
   color: var(--text-muted);
+}
+
+/* Records Modal */
+.records-overview {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.rec-stat-card {
+  background: #F8FAFC;
+  border: 2px solid #E2E8F0;
+  border-radius: 14px;
+  padding: 10px 12px;
+  text-align: center;
+}
+.rec-stat-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.rec-stat-val {
+  font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
+  font-size: 1.3rem;
+  font-weight: 900;
+  color: var(--text-main);
+  margin-top: 2px;
+}
+
+.records-section-title {
+  margin: 14px 0 8px;
+  font-size: 0.98rem;
+  font-weight: 900;
+  color: var(--text-main);
+}
+
+.mode-records-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.mode-rec-box {
+  border-radius: 14px;
+  padding: 10px 8px;
+  text-align: center;
+  border: 2px solid #E2E8F0;
+  background: #F8FAFC;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.mode-rec-box.easy { background: var(--easy-bg); border-color: var(--easy-border); }
+.mode-rec-box.medium { background: var(--medium-bg); border-color: var(--medium-border); }
+.mode-rec-box.hard { background: var(--hard-bg); border-color: var(--hard-border); }
+.mode-rec-title {
+  font-size: 0.9rem;
+  font-weight: 900;
+  margin-bottom: 4px;
+}
+.mode-rec-line {
+  line-height: 1.45;
+  color: var(--text-main);
+}
+
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+.history-empty {
+  text-align: center;
+  padding: 16px;
+  color: var(--text-muted);
+  font-weight: 700;
+  font-size: 0.9rem;
+  background: #F8FAFC;
+  border-radius: 12px;
+}
+.history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #F8FAFC;
+  border: 2px solid #E2E8F0;
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+.history-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.history-meta {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+.history-right {
+  text-align: right;
+  flex-shrink: 0;
+  color: #B45309;
+  font-weight: 900;
+}
+
+.records-footer {
+  margin-top: 16px;
+  text-align: right;
+}
+.btn-danger-ghost {
+  background: transparent;
+  color: #DC2626;
+  font-size: 0.84rem;
+  font-weight: 800;
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+.btn-danger-ghost:hover {
+  background: #FEF2F2;
 }
 
 /* ==================== ANIMATIONS ==================== */
