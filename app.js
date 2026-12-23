@@ -121,55 +121,136 @@
 
   const sfx = new SoundFX();
 
-  /* -------------------- PERSISTENT PROGRESS -------------------- */
+  /* -------------------- PERSISTENT MULTI-PROFILE PROGRESS -------------------- */
+  const PROFILES_STORAGE_KEY = 'mul99_profiles_v1';
+
   function defaultModeStat() {
     return { played: 0, bestScore: 0, bestStreak: 0, perfect: 0 };
   }
 
-  function loadProgress() {
-    try {
-      const raw = JSON.parse(localStorage.getItem('mul99_progress') || '{}');
-      const ms = raw.modeStats || {};
-      return {
-        totalStars: Number(raw.totalStars) || 0,
-        gamesPlayed: Number(raw.gamesPlayed) || 0,
-        perfectGames: Number(raw.perfectGames) || 0,
-        clearedModes: Array.isArray(raw.clearedModes) ? raw.clearedModes : [],
-        unlockedStickers: Array.isArray(raw.unlockedStickers) ? raw.unlockedStickers : [],
-        totalMarblesShot: Number(raw.totalMarblesShot) || 0,
-        totalPachinkoStars: Number(raw.totalPachinkoStars) || 0,
-        bestPachinkoStars: Number(raw.bestPachinkoStars) || 0,
-        savedMarbles: Array.isArray(raw.savedMarbles) ? raw.savedMarbles : [],
-        modeStats: {
-          easy: { ...defaultModeStat(), ...(ms.easy || {}) },
-          medium: { ...defaultModeStat(), ...(ms.medium || {}) },
-          hard: { ...defaultModeStat(), ...(ms.hard || {}) },
-        },
-        history: Array.isArray(raw.history) ? raw.history : [],
-      };
-    } catch {
-      return {
-        totalStars: 0,
-        gamesPlayed: 0,
-        perfectGames: 0,
-        clearedModes: [],
-        unlockedStickers: [],
-        totalMarblesShot: 0,
-        totalPachinkoStars: 0,
-        bestPachinkoStars: 0,
-        savedMarbles: [],
-        modeStats: {
-          easy: defaultModeStat(),
-          medium: defaultModeStat(),
-          hard: defaultModeStat(),
-        },
-        history: [],
-      };
-    }
+  function createEmptyProgress() {
+    return {
+      totalStars: 0,
+      gamesPlayed: 0,
+      perfectGames: 0,
+      clearedModes: [],
+      unlockedStickers: [],
+      totalMarblesShot: 0,
+      totalPachinkoStars: 0,
+      bestPachinkoStars: 0,
+      savedMarbles: [],
+      modeStats: {
+        easy: defaultModeStat(),
+        medium: defaultModeStat(),
+        hard: defaultModeStat(),
+      },
+      history: [],
+    };
   }
 
-  function saveProgress(p) {
-    localStorage.setItem('mul99_progress', JSON.stringify(p));
+  function normalizeProgress(raw = {}) {
+    const ms = raw.modeStats || {};
+    return {
+      totalStars: Number(raw.totalStars) || 0,
+      gamesPlayed: Number(raw.gamesPlayed) || 0,
+      perfectGames: Number(raw.perfectGames) || 0,
+      clearedModes: Array.isArray(raw.clearedModes) ? raw.clearedModes : [],
+      unlockedStickers: Array.isArray(raw.unlockedStickers) ? raw.unlockedStickers : [],
+      totalMarblesShot: Number(raw.totalMarblesShot) || 0,
+      totalPachinkoStars: Number(raw.totalPachinkoStars) || 0,
+      bestPachinkoStars: Number(raw.bestPachinkoStars) || 0,
+      savedMarbles: Array.isArray(raw.savedMarbles) ? raw.savedMarbles : [],
+      modeStats: {
+        easy: { ...defaultModeStat(), ...(ms.easy || {}) },
+        medium: { ...defaultModeStat(), ...(ms.medium || {}) },
+        hard: { ...defaultModeStat(), ...(ms.hard || {}) },
+      },
+      history: Array.isArray(raw.history) ? raw.history : [],
+    };
+  }
+
+  function loadProfilesStore() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(PROFILES_STORAGE_KEY) || 'null');
+      if (saved && Array.isArray(saved.profiles) && saved.profiles.length > 0) {
+        saved.profiles = saved.profiles.map((prof) => ({
+          id: String(prof.id || `p_${Date.now()}`),
+          name: String(prof.name || '小冒險家'),
+          avatar: String(prof.avatar || '🐻'),
+          progress: normalizeProgress(prof.progress),
+        }));
+        if (!saved.profiles.some((p) => p.id === saved.activeId)) {
+          saved.activeId = saved.profiles[0].id;
+        }
+        return saved;
+      }
+    } catch {
+      // Fallback to migration/default below
+    }
+
+    // Migrate legacy single-user progress if present
+    let legacyProgress = createEmptyProgress();
+    try {
+      const legacyRaw = JSON.parse(localStorage.getItem('mul99_progress') || 'null');
+      if (legacyRaw) legacyProgress = normalizeProgress(legacyRaw);
+    } catch {
+      // ignore
+    }
+
+    const store = {
+      activeId: 'p_default',
+      profiles: [
+        {
+          id: 'p_default',
+          name: '小冒險家',
+          avatar: '🐻',
+          progress: legacyProgress,
+        },
+      ],
+    };
+    localStorage.setItem(PROFILES_STORAGE_KEY, JSON.stringify(store));
+    return store;
+  }
+
+  let profilesStore = loadProfilesStore();
+
+  function getActiveProfile() {
+    return profilesStore.profiles.find((p) => p.id === profilesStore.activeId) || profilesStore.profiles[0];
+  }
+
+  let progress = getActiveProfile().progress;
+
+  function saveProfilesStore() {
+    localStorage.setItem(PROFILES_STORAGE_KEY, JSON.stringify(profilesStore));
+  }
+
+  function saveProgress() {
+    const active = getActiveProfile();
+    active.progress = progress;
+    saveProfilesStore();
+  }
+
+  function switchProfile(profileId) {
+    const target = profilesStore.profiles.find((p) => p.id === profileId);
+    if (!target) return;
+    profilesStore.activeId = target.id;
+    progress = target.progress;
+    state.lastHistoryId = null;
+    saveProfilesStore();
+    updateHeaderUI();
+    showScreen('home');
+  }
+
+  function resetProfileProgress(profileId) {
+    const target = profilesStore.profiles.find((p) => p.id === profileId);
+    if (!target) return;
+    target.progress = createEmptyProgress();
+    if (target.id === profilesStore.activeId) {
+      progress = target.progress;
+      state.lastHistoryId = null;
+    }
+    saveProfilesStore();
+    updateHeaderUI();
   }
 
   function formatNowShort() {
@@ -180,8 +261,6 @@
     const min = String(d.getMinutes()).padStart(2, '0');
     return `${mm}/${dd} ${hh}:${min}`;
   }
-
-  let progress = loadProgress();
 
   /* -------------------- APP STATE -------------------- */
   const state = {
@@ -202,6 +281,7 @@
     pachinkoHasRainbow: false,
     pachinkoPlayed: false,
     lastHistoryId: null,
+    selectedNewAvatar: '🐻',
   };
 
   /* -------------------- DOM REFERENCES -------------------- */
@@ -215,6 +295,10 @@
     totalStars: document.getElementById('total-stars'),
     soundIcon: document.getElementById('sound-icon'),
     btnHomeLogo: document.getElementById('btn-home-logo'),
+    btnOpenProfiles: document.getElementById('btn-open-profiles'),
+    activePlayerAvatar: document.getElementById('active-player-avatar'),
+    activePlayerName: document.getElementById('active-player-name'),
+    homeGreeting: document.getElementById('home-greeting'),
     btnOpenTable: document.getElementById('btn-open-table'),
     btnOpenRecords: document.getElementById('btn-open-records'),
     btnOpenStickers: document.getElementById('btn-open-stickers'),
@@ -289,10 +373,16 @@
     modalStickers: document.getElementById('modal-stickers'),
     stickersGrid: document.getElementById('stickers-grid'),
     modalRecords: document.getElementById('modal-records'),
+    modalRecordsTitle: document.getElementById('modal-records-title'),
     recordsOverview: document.getElementById('records-overview'),
     modeRecordsGrid: document.getElementById('mode-records-grid'),
     historyList: document.getElementById('history-list'),
     btnResetRecords: document.getElementById('btn-reset-records'),
+    modalProfiles: document.getElementById('modal-profiles'),
+    profilesList: document.getElementById('profiles-list'),
+    avatarOpts: document.querySelectorAll('.avatar-opt'),
+    inputPlayerName: document.getElementById('input-player-name'),
+    btnAddProfile: document.getElementById('btn-add-profile'),
     confettiCanvas: document.getElementById('confetti-canvas'),
   };
 
@@ -322,6 +412,10 @@
   }
 
   function updateHeaderUI() {
+    const active = getActiveProfile();
+    el.activePlayerAvatar.textContent = active.avatar;
+    el.activePlayerName.textContent = active.name;
+    el.homeGreeting.textContent = `嗨！${active.name}！選好要挑戰的數字和難度，我們一起收集星星吧！✨`;
     el.totalStars.textContent = String(progress.totalStars);
     el.soundIcon.textContent = sfx.muted ? '🔇' : '🔊';
 
@@ -1651,6 +1745,8 @@
   }
 
   function renderRecordsModal() {
+    const active = getActiveProfile();
+    el.modalRecordsTitle.textContent = `📊 ${active.avatar} ${active.name} 的冒險紀錄`;
     el.recordsOverview.innerHTML = `
       <div class="rec-stat-card">
         <div class="rec-stat-label">累積挑戰次數</div>
@@ -1704,6 +1800,88 @@
         `;
       }).join('');
     }
+  }
+
+  function renderProfilesModal() {
+    el.profilesList.innerHTML = '';
+    const canDelete = profilesStore.profiles.length > 1;
+
+    profilesStore.profiles.forEach((prof) => {
+      const isActive = prof.id === profilesStore.activeId;
+      const item = document.createElement('div');
+      item.className = `profile-item ${isActive ? 'active' : ''}`;
+
+      const mainBtn = document.createElement('button');
+      mainBtn.type = 'button';
+      mainBtn.className = 'profile-main';
+
+      const avatarSpan = document.createElement('span');
+      avatarSpan.className = 'profile-avatar';
+      avatarSpan.textContent = prof.avatar;
+
+      const textWrap = document.createElement('div');
+      const nameDiv = document.createElement('div');
+      nameDiv.className = 'profile-name';
+      nameDiv.textContent = `${prof.name}${isActive ? '（挑戰中）' : ''}`;
+      const subDiv = document.createElement('div');
+      subDiv.className = 'profile-sub';
+      subDiv.textContent = `⭐ ${prof.progress.totalStars} 顆星・過關 ${prof.progress.gamesPlayed} 次`;
+      textWrap.appendChild(nameDiv);
+      textWrap.appendChild(subDiv);
+
+      mainBtn.appendChild(avatarSpan);
+      mainBtn.appendChild(textWrap);
+      mainBtn.addEventListener('click', () => {
+        sfx.click();
+        switchProfile(prof.id);
+        renderProfilesModal();
+        closeModal(el.modalProfiles);
+      });
+
+      const actions = document.createElement('div');
+      actions.className = 'profile-actions';
+
+      const resetBtn = document.createElement('button');
+      resetBtn.type = 'button';
+      resetBtn.className = 'btn-profile-sm reset';
+      resetBtn.textContent = '🔄 重置';
+      resetBtn.title = `重置 ${prof.name} 的所有紀錄`;
+      resetBtn.addEventListener('click', () => {
+        if (window.confirm(`確定要重置「${prof.name}」的星星、貼紙、彈珠與所有戰績嗎？`)) {
+          sfx.click();
+          resetProfileProgress(prof.id);
+          renderProfilesModal();
+        }
+      });
+      actions.appendChild(resetBtn);
+
+      if (canDelete) {
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn-profile-sm delete';
+        delBtn.textContent = '🗑️';
+        delBtn.title = `刪除挑戰者 ${prof.name}`;
+        delBtn.addEventListener('click', () => {
+          if (window.confirm(`確定要刪除挑戰者「${prof.name}」嗎？他的所有紀錄也會一起刪除喔！`)) {
+            sfx.click();
+            profilesStore.profiles = profilesStore.profiles.filter((p) => p.id !== prof.id);
+            if (profilesStore.activeId === prof.id) {
+              profilesStore.activeId = profilesStore.profiles[0].id;
+              progress = profilesStore.profiles[0].progress;
+              state.lastHistoryId = null;
+            }
+            saveProfilesStore();
+            updateHeaderUI();
+            renderProfilesModal();
+          }
+        });
+        actions.appendChild(delBtn);
+      }
+
+      item.appendChild(mainBtn);
+      item.appendChild(actions);
+      el.profilesList.appendChild(item);
+    });
   }
 
   function openModal(modalEl) {
@@ -1774,6 +1952,52 @@
       updateHeaderUI();
     });
 
+    el.btnOpenProfiles.addEventListener('click', () => {
+      renderProfilesModal();
+      openModal(el.modalProfiles);
+    });
+
+    el.avatarOpts.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        sfx.click();
+        state.selectedNewAvatar = btn.dataset.avatar;
+        el.avatarOpts.forEach((b) => b.classList.toggle('selected', b === btn));
+      });
+    });
+
+    function createNewChallenger() {
+      const name = el.inputPlayerName.value.trim();
+      if (!name) {
+        el.inputPlayerName.focus();
+        return;
+      }
+      sfx.correct();
+      const newProfile = {
+        id: `p_${Date.now()}`,
+        name,
+        avatar: state.selectedNewAvatar || '🐻',
+        progress: createEmptyProgress(),
+      };
+      profilesStore.profiles.push(newProfile);
+      profilesStore.activeId = newProfile.id;
+      progress = newProfile.progress;
+      state.lastHistoryId = null;
+      saveProfilesStore();
+      el.inputPlayerName.value = '';
+      updateHeaderUI();
+      renderProfilesModal();
+      closeModal(el.modalProfiles);
+      showScreen('home');
+    }
+
+    el.btnAddProfile.addEventListener('click', createNewChallenger);
+    el.inputPlayerName.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        createNewChallenger();
+      }
+    });
+
     el.btnOpenTable.addEventListener('click', () => {
       renderChartModal();
       openModal(el.modalTable);
@@ -1790,10 +2014,10 @@
     });
 
     el.btnResetRecords.addEventListener('click', () => {
-      if (window.confirm('確定要清除所有的星星、貼紙、彈珠與冒險紀錄嗎？清除後無法復原喔！')) {
-        localStorage.removeItem('mul99_progress');
-        progress = loadProgress();
-        updateHeaderUI();
+      const active = getActiveProfile();
+      if (window.confirm(`確定要重置「${active.name}」的星星、貼紙、彈珠與所有冒險紀錄嗎？重置後無法復原喔！`)) {
+        sfx.click();
+        resetProfileProgress(active.id);
         renderRecordsModal();
       }
     });
@@ -1811,7 +2035,7 @@
       });
     });
 
-    [el.modalTable, el.modalStickers, el.modalRecords].forEach((overlay) => {
+    [el.modalTable, el.modalStickers, el.modalRecords, el.modalProfiles].forEach((overlay) => {
       overlay.addEventListener('click', (e) => {
         if (e.target === overlay) closeModal(overlay);
       });
@@ -1890,7 +2114,12 @@
     // Physical keyboard support for Hard mode & Next question
     document.addEventListener('keydown', (e) => {
       if (!el.screens.game.classList.contains('active')) return;
-      if (!el.modalTable.classList.contains('hidden') || !el.modalStickers.classList.contains('hidden') || !el.modalRecords.classList.contains('hidden')) return;
+      if (
+        !el.modalTable.classList.contains('hidden') ||
+        !el.modalStickers.classList.contains('hidden') ||
+        !el.modalRecords.classList.contains('hidden') ||
+        !el.modalProfiles.classList.contains('hidden')
+      ) return;
 
       if (!el.btnNextQuestion.classList.contains('hidden') && e.key === 'Enter') {
         e.preventDefault();

@@ -33,6 +33,11 @@
       </button>
 
       <div class="top-actions">
+        <button id="btn-open-profiles" class="player-pill" type="button" title="切換或新增挑戰者">
+          <span id="active-player-avatar">🐻</span>
+          <span id="active-player-name">小冒險家</span>
+          <span class="caret">▾</span>
+        </button>
         <div class="star-wallet" title="累積的星星數量">
           <span class="wallet-star">⭐</span>
           <span id="total-stars">0</span>
@@ -434,7 +439,38 @@
       <div class="history-list" id="history-list"></div>
 
       <div class="records-footer">
-        <button id="btn-reset-records" class="btn-danger-ghost" type="button">🗑️ 清除所有紀錄</button>
+        <button id="btn-reset-records" class="btn-danger-ghost" type="button">🔄 重置目前挑戰者紀錄</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CHALLENGERS / PROFILES ==================== -->
+  <div class="modal-overlay hidden" id="modal-profiles" role="dialog" aria-modal="true" aria-labelledby="modal-profiles-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modal-profiles-title">👥 挑戰者管理</h2>
+        <button class="modal-close" data-close="modal-profiles" type="button" aria-label="關閉">✕</button>
+      </div>
+      <p class="modal-desc">每位挑戰者的星星、貼紙、彈珠和戰績都會分開保存喔！</p>
+
+      <div class="profiles-list" id="profiles-list"></div>
+
+      <div class="add-profile-box">
+        <h3 class="records-section-title" style="margin-top: 0;">➕ 新增挑戰者</h3>
+        <div class="avatar-picker" id="avatar-picker" role="radiogroup" aria-label="選擇頭像">
+          <button class="avatar-opt selected" data-avatar="🐻" type="button">🐻</button>
+          <button class="avatar-opt" data-avatar="🐰" type="button">🐰</button>
+          <button class="avatar-opt" data-avatar="🦊" type="button">🦊</button>
+          <button class="avatar-opt" data-avatar="🐼" type="button">🐼</button>
+          <button class="avatar-opt" data-avatar="🦁" type="button">🦁</button>
+          <button class="avatar-opt" data-avatar="🦄" type="button">🦄</button>
+          <button class="avatar-opt" data-avatar="🐱" type="button">🐱</button>
+          <button class="avatar-opt" data-avatar="🐶" type="button">🐶</button>
+        </div>
+        <div class="add-profile-row">
+          <input id="input-player-name" class="player-input" type="text" maxlength="10" placeholder="輸入小朋友的名字（最多10字）" />
+          <button id="btn-add-profile" class="btn-add-player" type="button">新增</button>
+        </div>
       </div>
     </div>
   </div>
