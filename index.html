@@ -291,6 +291,10 @@
 
         <!-- Result Actions -->
         <div class="result-actions">
+          <button id="btn-go-pachinko" class="btn-pachinko hidden" type="button">
+            <span>🎯</span>
+            <span id="btn-pachinko-label">去玩打彈珠！（送 4 顆）</span>
+          </button>
           <button id="btn-retry-mistakes" class="btn-secondary hidden" type="button">
             <span>🔁</span>
             <span>再練錯題</span>
@@ -303,6 +307,70 @@
             <span>🏠</span>
             <span>回首頁換關卡</span>
           </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== SCREEN 4: PACHINKO BONUS GAME ==================== -->
+    <main id="screen-pachinko" class="screen" aria-label="夜市打彈珠獎勵關">
+      <div class="game-hud">
+        <button id="btn-pachinko-back" class="btn-back-mini" type="button">← 回首頁</button>
+        <div class="pachinko-hud-title">🎪 星光夜市打彈珠</div>
+        <div class="combo-pill" id="pachinko-won-pill" title="本局打彈珠贏得的星星">
+          <span>⭐</span>
+          <span>+<span id="pachinko-won-stars">0</span></span>
+        </div>
+      </div>
+
+      <section class="pachinko-card">
+        <div class="pachinko-top-bar">
+          <div class="marble-counter">
+            <span>剩餘彈珠：</span>
+            <span id="pachinko-marbles-left" class="marble-dots"></span>
+          </div>
+          <div id="pachinko-status-text" class="pachinko-status">按住下方按鈕蓄力，放開發射彈珠！</div>
+        </div>
+
+        <div class="pachinko-board-wrap">
+          <canvas id="pachinko-canvas" width="380" height="540" aria-label="打彈珠台畫布"></canvas>
+        </div>
+
+        <!-- Power Gauge & Launch Button -->
+        <div class="pachinko-controls" id="pachinko-controls">
+          <div class="power-bar-wrap">
+            <span class="power-label">發射力道</span>
+            <div class="power-track">
+              <div id="power-fill" class="power-fill" style="width: 0%"></div>
+            </div>
+          </div>
+          <button id="btn-launch-marble" class="btn-launch" type="button">
+            <span>👇</span>
+            <span>按住蓄力・放開發射！</span>
+          </button>
+        </div>
+
+        <!-- Bonus Unlock Banner (if bonus stars unlock a sticker) -->
+        <div class="unlock-banner hidden" id="pachinko-unlock-banner">
+          <span class="unlock-icon" id="pachinko-unlock-icon">🦊</span>
+          <div class="unlock-info">
+            <div class="unlock-tag">🎉 彈珠星星解鎖新貼紙！</div>
+            <div class="unlock-name" id="pachinko-unlock-name">機靈小狐狸</div>
+          </div>
+        </div>
+
+        <!-- End of Pachinko Actions -->
+        <div class="pachinko-done-actions hidden" id="pachinko-done-actions">
+          <div class="pachinko-summary" id="pachinko-summary">🎉 太好玩了！共獲得 +10 顆加碼星星！</div>
+          <div class="result-actions">
+            <button id="btn-pachinko-again" class="btn-primary-giant" type="button">
+              <span>🎮</span>
+              <span>再挑戰九九乘法！</span>
+            </button>
+            <button id="btn-pachinko-home" class="btn-outline" type="button">
+              <span>🏠</span>
+              <span>回首頁</span>
+            </button>
+          </div>
         </div>
       </section>
     </main>

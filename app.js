@@ -92,6 +92,25 @@
       });
     }
 
+    launch() {
+      this.tone(240, 0.08, 'triangle', 0.14, 0);
+      this.tone(420, 0.12, 'triangle', 0.14, 0.05);
+      this.tone(680, 0.14, 'sine', 0.12, 0.1);
+    }
+
+    pegHit(pitchIdx = 0) {
+      const scale = [587.33, 659.25, 783.99, 880, 1046.5, 1174.66];
+      const freq = scale[pitchIdx % scale.length];
+      this.tone(freq, 0.075, 'sine', 0.085, 0);
+    }
+
+    jackpot() {
+      const notes = [659.25, 783.99, 1046.5, 1318.5];
+      notes.forEach((n, idx) => {
+        this.tone(n, idx === 3 ? 0.36 : 0.11, 'triangle', 0.16, idx * 0.08);
+      });
+    }
+
     toggleMute() {
       this.muted = !this.muted;
       localStorage.setItem('mul99_muted', this.muted ? '1' : '0');
@@ -139,6 +158,9 @@
     locked: false,
     autoNextTimer: null,
     activeChartTable: 2,
+    pachinkoMarbles: 0,
+    pachinkoHasRainbow: false,
+    pachinkoPlayed: false,
   };
 
   /* -------------------- DOM REFERENCES -------------------- */
@@ -147,6 +169,7 @@
       home: document.getElementById('screen-home'),
       game: document.getElementById('screen-game'),
       result: document.getElementById('screen-result'),
+      pachinko: document.getElementById('screen-pachinko'),
     },
     totalStars: document.getElementById('total-stars'),
     soundIcon: document.getElementById('sound-icon'),
@@ -192,9 +215,27 @@
     unlockName: document.getElementById('unlock-name'),
     mistakesBox: document.getElementById('mistakes-box'),
     mistakesList: document.getElementById('mistakes-list'),
+    btnGoPachinko: document.getElementById('btn-go-pachinko'),
+    btnPachinkoLabel: document.getElementById('btn-pachinko-label'),
     btnRetryMistakes: document.getElementById('btn-retry-mistakes'),
     btnPlayAgain: document.getElementById('btn-play-again'),
     btnResultHome: document.getElementById('btn-result-home'),
+
+    btnPachinkoBack: document.getElementById('btn-pachinko-back'),
+    pachinkoWonStars: document.getElementById('pachinko-won-stars'),
+    pachinkoMarblesLeft: document.getElementById('pachinko-marbles-left'),
+    pachinkoStatusText: document.getElementById('pachinko-status-text'),
+    pachinkoCanvas: document.getElementById('pachinko-canvas'),
+    pachinkoControls: document.getElementById('pachinko-controls'),
+    powerFill: document.getElementById('power-fill'),
+    btnLaunchMarble: document.getElementById('btn-launch-marble'),
+    pachinkoUnlockBanner: document.getElementById('pachinko-unlock-banner'),
+    pachinkoUnlockIcon: document.getElementById('pachinko-unlock-icon'),
+    pachinkoUnlockName: document.getElementById('pachinko-unlock-name'),
+    pachinkoDoneActions: document.getElementById('pachinko-done-actions'),
+    pachinkoSummary: document.getElementById('pachinko-summary'),
+    btnPachinkoAgain: document.getElementById('btn-pachinko-again'),
+    btnPachinkoHome: document.getElementById('btn-pachinko-home'),
 
     modalTable: document.getElementById('modal-table'),
     chartTabs: document.getElementById('chart-tabs'),
@@ -220,6 +261,9 @@
 
   function showScreen(name) {
     clearTimeout(state.autoNextTimer);
+    if (name !== 'pachinko' && pachinko) {
+      pachinko.stop();
+    }
     Object.entries(el.screens).forEach(([key, node]) => {
       node.classList.toggle('active', key === name);
     });
@@ -714,7 +758,692 @@
       el.mistakesBox.classList.add('hidden');
       el.btnRetryMistakes.classList.add('hidden');
     }
+
+    // Prepare Pachinko Bonus Game reward marbles
+    state.pachinkoPlayed = false;
+    if (ratio === 1) {
+      state.pachinkoMarbles = 6;
+      state.pachinkoHasRainbow = true;
+      el.btnPachinkoLabel.textContent = '去玩打彈珠！（送 6 顆含🌈彩虹珠）';
+    } else if (ratio >= 0.7) {
+      state.pachinkoMarbles = 4;
+      state.pachinkoHasRainbow = false;
+      el.btnPachinkoLabel.textContent = '去玩打彈珠！（送 4 顆彈珠）';
+    } else {
+      state.pachinkoMarbles = 2;
+      state.pachinkoHasRainbow = false;
+      el.btnPachinkoLabel.textContent = '去玩打彈珠！（送 2 顆彈珠）';
+    }
+    el.btnGoPachinko.classList.remove('hidden');
   }
+
+  /* -------------------- PACHINKO BONUS MINI-GAME -------------------- */
+  class PachinkoGame {
+    constructor(canvas) {
+      this.canvas = canvas;
+      this.ctx = canvas.getContext('2d');
+      this.W = 380;
+      this.H = 540;
+      this.LEFT = 16;
+      this.RIGHT_PLAY = 326;
+      this.DIVIDER_X = 330;
+      this.RIGHT_OUTER = 364;
+      this.ARCH_CX = 190;
+      this.ARCH_CY = 126;
+      this.ARCH_RX = 174;
+      this.ARCH_RY = 108;
+      this.LANE_X = 347;
+      this.PLUNGER_BASE_Y = 486;
+      this.BALL_R = 9.5;
+      this.SLOT_TOP = 450;
+      this.SLOT_BOTTOM = 524;
+
+      this.slots = [
+        { stars: 5, label: '+5⭐', color: '#F43F5E' },
+        { stars: 2, label: '+2⭐', color: '#3B82F6' },
+        { stars: 1, label: '+1⭐', color: '#10B981' },
+        { stars: 3, label: '+3⭐', color: '#F59E0B' },
+        { stars: 1, label: '+1⭐', color: '#10B981' },
+        { stars: 5, label: '+5⭐', color: '#EC4899' },
+      ];
+
+      this.pegs = this.buildPegs();
+      this.bumpers = [
+        { x: 118, y: 205, r: 16, glow: 0 },
+        { x: 224, y: 205, r: 16, glow: 0 },
+      ];
+      this.bgStars = Array.from({ length: 26 }, () => ({
+        x: 24 + Math.random() * 332,
+        y: 34 + Math.random() * 420,
+        r: 1 + Math.random() * 1.8,
+        phase: Math.random() * Math.PI * 2,
+      }));
+
+      this.queue = [];
+      this.activeBall = null;
+      this.floatingTexts = [];
+      this.wonStars = 0;
+      this.charging = false;
+      this.chargeDir = 1;
+      this.power = 0;
+      this.running = false;
+      this.rafId = null;
+      this.lastPegSoundAt = 0;
+      this.pegSoundIdx = 0;
+      this.newSticker = null;
+    }
+
+    buildPegs() {
+      const pegs = [];
+      const rows = [
+        { y: 150, count: 6, pad: 44 },
+        { y: 194, count: 5, pad: 58 },
+        { y: 248, count: 7, pad: 36 },
+        { y: 294, count: 6, pad: 48 },
+        { y: 340, count: 7, pad: 36 },
+        { y: 386, count: 6, pad: 48 },
+        { y: 424, count: 7, pad: 38 },
+      ];
+      rows.forEach((row) => {
+        const span = this.RIGHT_PLAY - this.LEFT - row.pad * 2;
+        for (let i = 0; i < row.count; i++) {
+          const x = this.LEFT + row.pad + (span * i) / (row.count - 1);
+          // Skip pegs too close to the 2 star bumpers
+          if (Math.hypot(x - 118, row.y - 205) < 30 || Math.hypot(x - 224, row.y - 205) < 30) {
+            continue;
+          }
+          pegs.push({ x, y: row.y, r: 5.2, glow: 0 });
+        }
+      });
+      return pegs;
+    }
+
+    resizeHiDPI() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      this.canvas.width = this.W * dpr;
+      this.canvas.height = this.H * dpr;
+      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    start(totalMarbles, hasRainbow) {
+      this.stop();
+      this.resizeHiDPI();
+      this.queue = [];
+      for (let i = 0; i < totalMarbles; i++) {
+        const isRainbow = hasRainbow && i === totalMarbles - 1;
+        this.queue.push({ rainbow: isRainbow });
+      }
+      this.wonStars = 0;
+      this.floatingTexts = [];
+      this.charging = false;
+      this.power = 0;
+      this.chargeDir = 1;
+      this.newSticker = null;
+
+      el.pachinkoWonStars.textContent = '0';
+      el.pachinkoUnlockBanner.classList.add('hidden');
+      el.pachinkoDoneActions.classList.add('hidden');
+      el.pachinkoControls.classList.remove('hidden');
+      el.powerFill.style.width = '0%';
+      el.btnLaunchMarble.disabled = false;
+
+      this.loadNextMarble();
+      this.running = true;
+      this.loop();
+    }
+
+    stop() {
+      this.running = false;
+      this.charging = false;
+      if (this.rafId) {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
+    }
+
+    loadNextMarble() {
+      if (this.queue.length === 0) {
+        this.activeBall = null;
+        this.renderMarbleDots();
+        this.finishBonus();
+        return;
+      }
+      const next = this.queue[0];
+      this.activeBall = {
+        x: this.LANE_X,
+        y: this.PLUNGER_BASE_Y - this.BALL_R,
+        vx: 0,
+        vy: 0,
+        rainbow: next.rainbow,
+        state: 'ready', // 'ready' | 'flying'
+        inPlayfield: false,
+        stuckFrames: 0,
+      };
+      this.renderMarbleDots();
+      el.btnLaunchMarble.disabled = false;
+      el.pachinkoStatusText.textContent = next.rainbow
+        ? '🌈 壓軸彩虹加倍彈珠！進洞星星 ×2 喔！'
+        : '按住下方按鈕蓄力，放開發射彈珠！';
+    }
+
+    renderMarbleDots() {
+      el.pachinkoMarblesLeft.innerHTML = '';
+      if (this.queue.length === 0) {
+        el.pachinkoMarblesLeft.textContent = '0 顆';
+        return;
+      }
+      this.queue.forEach((m) => {
+        const dot = document.createElement('span');
+        dot.className = `marble-dot ${m.rainbow ? 'rainbow' : ''}`;
+        el.pachinkoMarblesLeft.appendChild(dot);
+      });
+    }
+
+    beginCharge() {
+      if (!this.running || !this.activeBall || this.activeBall.state !== 'ready') return;
+      this.charging = true;
+      this.power = 0.15;
+      this.chargeDir = 1;
+      el.btnLaunchMarble.classList.add('charging');
+    }
+
+    releaseCharge() {
+      if (!this.charging) return;
+      this.charging = false;
+      el.btnLaunchMarble.classList.remove('charging');
+
+      if (!this.activeBall || this.activeBall.state !== 'ready') {
+        this.power = 0;
+        el.powerFill.style.width = '0%';
+        return;
+      }
+
+      const p = Math.max(0.22, this.power);
+      this.activeBall.state = 'flying';
+      this.activeBall.vx = (Math.random() - 0.5) * 0.35;
+      this.activeBall.vy = -(13.8 + p * 7.8);
+      this.activeBall.inPlayfield = false;
+      this.activeBall.stuckFrames = 0;
+
+      sfx.launch();
+      this.power = 0;
+      el.powerFill.style.width = '0%';
+      el.btnLaunchMarble.disabled = true;
+      el.pachinkoStatusText.textContent = '咻～！看看彈珠會掉進哪一個大獎洞！✨';
+    }
+
+    playPegSound() {
+      const now = performance.now();
+      if (now - this.lastPegSoundAt > 55) {
+        this.lastPegSoundAt = now;
+        sfx.pegHit(this.pegSoundIdx++);
+      }
+    }
+
+    stepPhysics() {
+      // Update charge bar
+      if (this.charging && this.activeBall && this.activeBall.state === 'ready') {
+        this.power += 0.024 * this.chargeDir;
+        if (this.power >= 1) {
+          this.power = 1;
+          this.chargeDir = -1;
+        } else if (this.power <= 0.18) {
+          this.power = 0.18;
+          this.chargeDir = 1;
+        }
+        el.powerFill.style.width = `${Math.round(this.power * 100)}%`;
+        this.activeBall.y = this.PLUNGER_BASE_Y - this.BALL_R + this.power * 20;
+      }
+
+      // Fade glows
+      this.pegs.forEach((p) => { if (p.glow > 0) p.glow = Math.max(0, p.glow - 0.05); });
+      this.bumpers.forEach((b) => { if (b.glow > 0) b.glow = Math.max(0, b.glow - 0.045); });
+
+      // Update floating texts
+      this.floatingTexts.forEach((ft) => {
+        ft.y -= 1.1;
+        ft.life -= 0.018;
+      });
+      this.floatingTexts = this.floatingTexts.filter((ft) => ft.life > 0);
+
+      const ball = this.activeBall;
+      if (!ball || ball.state !== 'flying') return;
+
+      const SUBSTEPS = 3;
+      const gravity = 0.34 / SUBSTEPS;
+
+      for (let s = 0; s < SUBSTEPS; s++) {
+        ball.vy += gravity;
+        ball.x += ball.vx / SUBSTEPS;
+        ball.y += ball.vy / SUBSTEPS;
+
+        // Track if ball entered playfield
+        if (ball.x < this.DIVIDER_X - this.BALL_R) {
+          ball.inPlayfield = true;
+        }
+
+        // Top curved arch collision (ellipse centered at ARCH_CX, ARCH_CY)
+        if (ball.y < this.ARCH_CY) {
+          const rx = this.ARCH_RX - this.BALL_R;
+          const ry = this.ARCH_RY - this.BALL_R;
+          const dx = ball.x - this.ARCH_CX;
+          const dy = ball.y - this.ARCH_CY;
+          const normDist = Math.hypot(dx / rx, dy / ry);
+          if (normDist > 1) {
+            // Pull back onto ellipse surface
+            const angle = Math.atan2(dy / ry, dx / rx);
+            ball.x = this.ARCH_CX + Math.cos(angle) * rx;
+            ball.y = this.ARCH_CY + Math.sin(angle) * ry;
+            // Inward normal of ellipse
+            let nx = -(dx / (rx * rx));
+            let ny = -(dy / (ry * ry));
+            const nLen = Math.hypot(nx, ny) || 1;
+            nx /= nLen;
+            ny /= nLen;
+            const dot = ball.vx * nx + ball.vy * ny;
+            if (dot < 0) {
+              ball.vx -= 1.72 * dot * nx;
+              ball.vy -= 1.72 * dot * ny;
+              // Gently guide leftward when near the right top curve
+              if (ball.x > this.DIVIDER_X - 30) {
+                ball.vx -= 0.35;
+              }
+            }
+          }
+        }
+
+        // Left wall
+        if (ball.x < this.LEFT + this.BALL_R) {
+          ball.x = this.LEFT + this.BALL_R;
+          ball.vx = Math.abs(ball.vx) * 0.78;
+        }
+
+        // Right outer wall
+        if (ball.x > this.RIGHT_OUTER - this.BALL_R) {
+          ball.x = this.RIGHT_OUTER - this.BALL_R;
+          ball.vx = -Math.abs(ball.vx) * 0.78;
+        }
+
+        // Divider wall between playfield and launch lane (y >= ARCH_CY)
+        if (ball.y >= this.ARCH_CY - 4) {
+          if (ball.inPlayfield) {
+            if (ball.x > this.RIGHT_PLAY - this.BALL_R) {
+              ball.x = this.RIGHT_PLAY - this.BALL_R;
+              ball.vx = -Math.abs(ball.vx) * 0.78;
+            }
+          } else {
+            if (ball.x < this.DIVIDER_X + this.BALL_R) {
+              ball.x = this.DIVIDER_X + this.BALL_R;
+              ball.vx = Math.abs(ball.vx) * 0.6;
+            }
+          }
+        } else if (ball.inPlayfield && ball.x > this.RIGHT_PLAY - this.BALL_R && ball.vx > 0) {
+          // One-way gate at top of divider so marble can't re-enter launch lane
+          ball.x = this.RIGHT_PLAY - this.BALL_R;
+          ball.vx = -Math.abs(ball.vx) * 0.75;
+        }
+
+        // If marble falls back onto plunger without entering playfield, allow re-shoot!
+        if (!ball.inPlayfield && ball.x >= this.DIVIDER_X && ball.y >= this.PLUNGER_BASE_Y - this.BALL_R && ball.vy > 0) {
+          ball.x = this.LANE_X;
+          ball.y = this.PLUNGER_BASE_Y - this.BALL_R;
+          ball.vx = 0;
+          ball.vy = 0;
+          ball.state = 'ready';
+          el.btnLaunchMarble.disabled = false;
+          el.pachinkoStatusText.textContent = '力道太輕囉！按住久一點再放開發射！💪';
+          return;
+        }
+
+        // Peg collisions
+        for (let i = 0; i < this.pegs.length; i++) {
+          const peg = this.pegs[i];
+          const dx = ball.x - peg.x;
+          const dy = ball.y - peg.y;
+          const dist = Math.hypot(dx, dy);
+          const minDist = this.BALL_R + peg.r;
+          if (dist < minDist && dist > 0.001) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            ball.x = peg.x + nx * minDist;
+            ball.y = peg.y + ny * minDist;
+            const dot = ball.vx * nx + ball.vy * ny;
+            if (dot < 0) {
+              const bounce = 0.76;
+              ball.vx = (ball.vx - (1 + bounce) * dot * nx) + (Math.random() - 0.5) * 0.35;
+              ball.vy = (ball.vy - (1 + bounce) * dot * ny);
+              peg.glow = 1;
+              this.playPegSound();
+            }
+          }
+        }
+
+        // Star bumper collisions (extra lively!)
+        for (let i = 0; i < this.bumpers.length; i++) {
+          const bmp = this.bumpers[i];
+          const dx = ball.x - bmp.x;
+          const dy = ball.y - bmp.y;
+          const dist = Math.hypot(dx, dy);
+          const minDist = this.BALL_R + bmp.r;
+          if (dist < minDist && dist > 0.001) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            ball.x = bmp.x + nx * minDist;
+            ball.y = bmp.y + ny * minDist;
+            ball.vx = nx * 6.5 + (Math.random() - 0.5) * 1.2;
+            ball.vy = ny * 6.5;
+            bmp.glow = 1;
+            this.playPegSound();
+          }
+        }
+
+        // Bottom slot divider walls
+        if (ball.inPlayfield && ball.y > this.SLOT_TOP - this.BALL_R) {
+          const slotW = (this.RIGHT_PLAY - this.LEFT) / this.slots.length;
+          for (let i = 1; i < this.slots.length; i++) {
+            const wallX = this.LEFT + i * slotW;
+            // Top rounded tip of divider
+            const dx = ball.x - wallX;
+            const dy = ball.y - this.SLOT_TOP;
+            if (ball.y < this.SLOT_TOP) {
+              const dist = Math.hypot(dx, dy);
+              if (dist < this.BALL_R + 3 && dist > 0.001) {
+                const nx = dx / dist;
+                const ny = dy / dist;
+                ball.x = wallX + nx * (this.BALL_R + 3);
+                ball.y = this.SLOT_TOP + ny * (this.BALL_R + 3);
+                const dot = ball.vx * nx + ball.vy * ny;
+                if (dot < 0) {
+                  ball.vx -= 1.65 * dot * nx;
+                  ball.vy -= 1.65 * dot * ny;
+                }
+              }
+            } else if (Math.abs(dx) < this.BALL_R + 2.5) {
+              ball.x = wallX + (dx >= 0 ? 1 : -1) * (this.BALL_R + 2.5);
+              ball.vx = -ball.vx * 0.5;
+            }
+          }
+        }
+      }
+
+      // Clamp max speed & anti-stuck safeguard
+      const speed = Math.hypot(ball.vx, ball.vy);
+      if (speed > 18) {
+        ball.vx = (ball.vx / speed) * 18;
+        ball.vy = (ball.vy / speed) * 18;
+      }
+      if (ball.inPlayfield && ball.y < this.SLOT_TOP && speed < 0.35) {
+        ball.stuckFrames += 1;
+        if (ball.stuckFrames > 25) {
+          ball.vx += (Math.random() < 0.5 ? -1 : 1) * 1.8;
+          ball.vy -= 1.2;
+          ball.stuckFrames = 0;
+        }
+      } else {
+        ball.stuckFrames = 0;
+      }
+
+      // Check landing in a bottom prize slot
+      if (ball.inPlayfield && ball.y >= this.SLOT_BOTTOM - this.BALL_R - 4) {
+        const slotW = (this.RIGHT_PLAY - this.LEFT) / this.slots.length;
+        let idx = Math.floor((ball.x - this.LEFT) / slotW);
+        idx = Math.max(0, Math.min(this.slots.length - 1, idx));
+        const slot = this.slots[idx];
+        const gained = ball.rainbow ? slot.stars * 2 : slot.stars;
+
+        this.onMarbleScored(ball.x, this.SLOT_TOP - 10, gained, ball.rainbow);
+      }
+    }
+
+    onMarbleScored(x, y, gained, wasRainbow) {
+      this.wonStars += gained;
+      progress.totalStars += gained;
+
+      // Check if bonus stars unlocked a new sticker!
+      STICKERS.forEach((st) => {
+        if (!progress.unlockedStickers.includes(st.id) && st.check(progress)) {
+          progress.unlockedStickers.push(st.id);
+          if (!this.newSticker) this.newSticker = st;
+        }
+      });
+
+      saveProgress(progress);
+      updateHeaderUI();
+      el.pachinkoWonStars.textContent = String(this.wonStars);
+
+      this.floatingTexts.push({
+        x: Math.max(55, Math.min(this.RIGHT_PLAY - 55, x)),
+        y,
+        text: wasRainbow ? `🌈 +${gained} ⭐` : `+${gained} ⭐`,
+        life: 1,
+      });
+
+      if (gained >= 5) {
+        sfx.jackpot();
+        launchConfetti();
+        el.pachinkoStatusText.textContent = `哇！！中了超級大獎 +${gained} 顆星星！🎉`;
+      } else {
+        sfx.correct();
+        el.pachinkoStatusText.textContent = `太棒了！獲得 +${gained} 顆星星！⭐`;
+      }
+
+      // Consume marble and load next
+      this.queue.shift();
+      this.activeBall = null;
+      this.renderMarbleDots();
+
+      setTimeout(() => {
+        if (this.running) {
+          this.loadNextMarble();
+        }
+      }, 650);
+    }
+
+    finishBonus() {
+      state.pachinkoPlayed = true;
+      el.pachinkoControls.classList.add('hidden');
+      el.pachinkoDoneActions.classList.remove('hidden');
+      el.pachinkoStatusText.textContent = '所有彈珠都打完囉！太好玩啦！🎪';
+      el.pachinkoSummary.textContent = `🎉 打彈珠大豐收！一共贏得 +${this.wonStars} 顆加碼星星！`;
+
+      if (this.newSticker) {
+        el.pachinkoUnlockBanner.classList.remove('hidden');
+        el.pachinkoUnlockIcon.textContent = this.newSticker.emoji;
+        el.pachinkoUnlockName.textContent = this.newSticker.name;
+      }
+
+      sfx.fanfare();
+      launchConfetti();
+    }
+
+    draw() {
+      const ctx = this.ctx;
+      const t = performance.now() / 1000;
+
+      // Background starry night gradient
+      const bg = ctx.createLinearGradient(0, 0, 0, this.H);
+      bg.addColorStop(0, '#1E1B4B');
+      bg.addColorStop(0.6, '#312E81');
+      bg.addColorStop(1, '#1E293B');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, this.W, this.H);
+
+      // Twinkling background stars
+      this.bgStars.forEach((st) => {
+        const alpha = 0.25 + 0.45 * (0.5 + 0.5 * Math.sin(t * 2.5 + st.phase));
+        ctx.fillStyle = `rgba(253, 224, 71, ${alpha.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Top arch decorative neon guide
+      ctx.save();
+      ctx.strokeStyle = '#F59E0B';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(this.ARCH_CX, this.ARCH_CY, this.ARCH_RX, this.ARCH_RY, 0, Math.PI, 0, false);
+      ctx.stroke();
+
+      // Playfield side walls & launch lane divider
+      ctx.strokeStyle = '#FBBF24';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      // Left wall
+      ctx.moveTo(this.LEFT, this.ARCH_CY);
+      ctx.lineTo(this.LEFT, this.SLOT_BOTTOM);
+      // Right outer wall
+      ctx.moveTo(this.RIGHT_OUTER, this.ARCH_CY);
+      ctx.lineTo(this.RIGHT_OUTER, this.SLOT_BOTTOM);
+      // Divider wall
+      ctx.moveTo(this.DIVIDER_X, this.ARCH_CY);
+      ctx.lineTo(this.DIVIDER_X, this.SLOT_BOTTOM);
+      ctx.stroke();
+
+      // Launch lane background tint
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+      ctx.fillRect(this.DIVIDER_X + 2, this.ARCH_CY, this.RIGHT_OUTER - this.DIVIDER_X - 4, this.SLOT_BOTTOM - this.ARCH_CY);
+      ctx.restore();
+
+      // Draw bottom prize slots
+      const slotW = (this.RIGHT_PLAY - this.LEFT) / this.slots.length;
+      this.slots.forEach((slot, i) => {
+        const sx = this.LEFT + i * slotW;
+        ctx.fillStyle = slot.color;
+        ctx.globalAlpha = 0.24;
+        ctx.fillRect(sx + 2, this.SLOT_TOP, slotW - 4, this.SLOT_BOTTOM - this.SLOT_TOP);
+        ctx.globalAlpha = 1;
+
+        // Slot border line
+        if (i > 0) {
+          ctx.strokeStyle = '#FDE68A';
+          ctx.lineWidth = 4;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(sx, this.SLOT_TOP);
+          ctx.lineTo(sx, this.SLOT_BOTTOM);
+          ctx.stroke();
+        }
+
+        // Slot prize label
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 13px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(slot.label, sx + slotW / 2, this.SLOT_TOP + 38);
+      });
+
+      // Bottom floor bar
+      ctx.fillStyle = '#B45309';
+      ctx.fillRect(this.LEFT - 2, this.SLOT_BOTTOM, this.RIGHT_OUTER - this.LEFT + 4, 16);
+
+      // Draw pegs
+      this.pegs.forEach((peg) => {
+        if (peg.glow > 0) {
+          ctx.fillStyle = `rgba(253, 224, 71, ${(peg.glow * 0.6).toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(peg.x, peg.y, peg.r + 7 * peg.glow, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.fillStyle = peg.glow > 0.2 ? '#FEF08A' : '#FCD34D';
+        ctx.beginPath();
+        ctx.arc(peg.x, peg.y, peg.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#B45309';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      });
+
+      // Draw bouncy star bumpers
+      this.bumpers.forEach((bmp) => {
+        const scale = 1 + bmp.glow * 0.25;
+        ctx.save();
+        ctx.translate(bmp.x, bmp.y);
+        ctx.scale(scale, scale);
+        ctx.fillStyle = bmp.glow > 0.2 ? '#FDE047' : '#F472B6';
+        ctx.beginPath();
+        ctx.arc(0, 0, bmp.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 15px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('★', 0, 1);
+        ctx.restore();
+      });
+
+      // Draw plunger spring in launch lane
+      const plungerTop = this.PLUNGER_BASE_Y + (this.charging ? this.power * 20 : 0);
+      ctx.strokeStyle = '#94A3B8';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      const coils = 5;
+      const springBottom = this.SLOT_BOTTOM;
+      for (let i = 0; i <= coils; i++) {
+        const sy = plungerTop + ((springBottom - plungerTop) * i) / coils;
+        const sx = this.LANE_X + (i % 2 === 0 ? -7 : 7);
+        if (i === 0) ctx.moveTo(this.LANE_X, sy);
+        else ctx.lineTo(sx, sy);
+      }
+      ctx.stroke();
+
+      // Plunger head
+      ctx.fillStyle = '#F43F5E';
+      ctx.fillRect(this.DIVIDER_X + 4, plungerTop, this.RIGHT_OUTER - this.DIVIDER_X - 8, 9);
+
+      // Draw active marble
+      if (this.activeBall) {
+        const b = this.activeBall;
+        ctx.save();
+        if (b.rainbow) {
+          const grad = ctx.createRadialGradient(b.x - 3, b.y - 3, 2, b.x, b.y, this.BALL_R);
+          grad.addColorStop(0, '#FFFFFF');
+          grad.addColorStop(0.4, '#F472B6');
+          grad.addColorStop(0.75, '#FACC15');
+          grad.addColorStop(1, '#38BDF8');
+          ctx.fillStyle = grad;
+          ctx.shadowColor = '#FACC15';
+          ctx.shadowBlur = 12;
+        } else {
+          const grad = ctx.createRadialGradient(b.x - 3, b.y - 3, 2, b.x, b.y, this.BALL_R);
+          grad.addColorStop(0, '#FFFFFF');
+          grad.addColorStop(0.45, '#38BDF8');
+          grad.addColorStop(1, '#0284C7');
+          ctx.fillStyle = grad;
+        }
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, this.BALL_R, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Draw floating reward texts
+      this.floatingTexts.forEach((ft) => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ft.life);
+        ctx.font = '900 22px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#FEF08A';
+        ctx.strokeStyle = '#78350F';
+        ctx.lineWidth = 4;
+        ctx.strokeText(ft.text, ft.x, ft.y);
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      });
+    }
+
+    loop() {
+      if (!this.running) return;
+      this.stepPhysics();
+      this.draw();
+      this.rafId = requestAnimationFrame(() => this.loop());
+    }
+  }
+
+  const pachinko = new PachinkoGame(el.pachinkoCanvas);
 
   /* -------------------- MODALS: MULTIPLICATION CHART & STICKERS -------------------- */
   function renderChartModal() {
@@ -943,6 +1672,11 @@
     });
 
     // Result actions
+    el.btnGoPachinko.addEventListener('click', () => {
+      sfx.click();
+      showScreen('pachinko');
+      pachinko.start(state.pachinkoMarbles, state.pachinkoHasRainbow);
+    });
     el.btnPlayAgain.addEventListener('click', () => startGame());
     el.btnRetryMistakes.addEventListener('click', () => {
       if (state.mistakes.length > 0) {
@@ -950,6 +1684,44 @@
       }
     });
     el.btnResultHome.addEventListener('click', () => {
+      sfx.click();
+      showScreen('home');
+    });
+
+    // Pachinko controls (pointer events for silky-smooth iPad touch + desktop mouse)
+    el.btnLaunchMarble.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      pachinko.beginCharge();
+    });
+    window.addEventListener('pointerup', () => {
+      pachinko.releaseCharge();
+    });
+    window.addEventListener('pointercancel', () => {
+      pachinko.releaseCharge();
+    });
+
+    // Desktop Space bar support for Pachinko
+    document.addEventListener('keydown', (e) => {
+      if (!el.screens.pachinko.classList.contains('active')) return;
+      if (e.code === 'Space' && !e.repeat) {
+        e.preventDefault();
+        pachinko.beginCharge();
+      }
+    });
+    document.addEventListener('keyup', (e) => {
+      if (!el.screens.pachinko.classList.contains('active')) return;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        pachinko.releaseCharge();
+      }
+    });
+
+    el.btnPachinkoBack.addEventListener('click', () => {
+      sfx.click();
+      showScreen('home');
+    });
+    el.btnPachinkoAgain.addEventListener('click', () => startGame());
+    el.btnPachinkoHome.addEventListener('click', () => {
       sfx.click();
       showScreen('home');
     });

@@ -1093,6 +1093,198 @@ button:focus-visible {
   box-shadow: 0 2px 0 #CBD5E1;
 }
 
+.btn-pachinko {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 340px;
+  padding: 16px 26px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #EC4899 0%, #F59E0B 100%);
+  color: #FFFFFF;
+  font-size: 1.24rem;
+  font-weight: 900;
+  box-shadow: 0 6px 0 #BE185D, 0 12px 24px rgba(236, 72, 153, 0.32);
+  animation: gentleBounce 2.2s ease-in-out infinite;
+  transition: transform 0.12s;
+}
+.btn-pachinko:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 #BE185D;
+}
+
+/* ==================== PACHINKO BONUS SCREEN ==================== */
+.pachinko-hud-title {
+  flex: 1;
+  text-align: center;
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: #78350F;
+}
+
+.pachinko-card {
+  background: linear-gradient(180deg, #FFFBEB 0%, #FFFFFF 100%);
+  border-radius: var(--radius-xl);
+  border: 4px solid #F59E0B;
+  padding: 16px 18px 22px;
+  box-shadow: var(--shadow-card);
+  text-align: center;
+}
+
+.pachinko-top-bar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.marble-counter {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  background: #FEF3C7;
+  border: 2px solid #FBBF24;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 0.95rem;
+  font-weight: 900;
+  color: #92400E;
+}
+
+.marble-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.marble-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #FFFFFF 0%, #38BDF8 40%, #0284C7 100%);
+  border: 1.5px solid #0369A1;
+  display: inline-block;
+}
+
+.marble-dot.rainbow {
+  background: conic-gradient(#F43F5E, #F59E0B, #10B981, #3B82F6, #A855F7, #F43F5E);
+  border-color: #B45309;
+  box-shadow: 0 0 8px rgba(245, 158, 11, 0.8);
+}
+
+.pachinko-status {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #B45309;
+  min-height: 1.4em;
+}
+
+.pachinko-board-wrap {
+  display: flex;
+  justify-content: center;
+  margin: 0 auto 14px;
+}
+
+#pachinko-canvas {
+  width: 100%;
+  max-width: 380px;
+  aspect-ratio: 380 / 540;
+  border-radius: 24px;
+  border: 6px solid #B45309;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, 0.25), 0 10px 24px rgba(120, 53, 15, 0.22);
+  background: #1E293B;
+  touch-action: none;
+  display: block;
+}
+
+.pachinko-controls {
+  max-width: 380px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.power-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.power-label {
+  font-size: 0.88rem;
+  font-weight: 900;
+  color: #92400E;
+  flex-shrink: 0;
+}
+
+.power-track {
+  flex: 1;
+  height: 16px;
+  background: #E2E8F0;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 2px solid #CBD5E1;
+}
+
+.power-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #34D399 0%, #FBBF24 55%, #F43F5E 100%);
+  border-radius: 999px;
+  transition: width 0.04s linear;
+}
+
+.btn-launch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 16px 20px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #F43F5E 0%, #E11D48 100%);
+  color: #FFFFFF;
+  font-size: 1.22rem;
+  font-weight: 900;
+  box-shadow: 0 7px 0 #9F1239, 0 10px 20px rgba(225, 29, 72, 0.28);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+.btn-launch.charging,
+.btn-launch:active {
+  transform: translateY(5px);
+  box-shadow: 0 2px 0 #9F1239;
+  filter: brightness(1.06);
+}
+.btn-launch:disabled {
+  opacity: 0.55;
+  cursor: default;
+  transform: none;
+}
+
+.pachinko-done-actions {
+  margin-top: 10px;
+}
+
+.pachinko-summary {
+  background: #FEF3C7;
+  border: 2px solid #FBBF24;
+  border-radius: 16px;
+  padding: 12px 16px;
+  margin-bottom: 14px;
+  font-size: 1.1rem;
+  font-weight: 900;
+  color: #92400E;
+}
+
 /* ==================== MODALS ==================== */
 .modal-overlay {
   position: fixed;
