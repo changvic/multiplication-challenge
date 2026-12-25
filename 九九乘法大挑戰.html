@@ -1497,10 +1497,22 @@ button:focus-visible {
 }
 
 /* Sticker Book Modal */
+.stickers-progress-bar {
+  display: inline-block;
+  background: #FEF3C7;
+  border: 2px solid #FBBF24;
+  border-radius: 999px;
+  padding: 5px 14px;
+  margin-bottom: 10px;
+  font-size: 0.9rem;
+  font-weight: 900;
+  color: #B45309;
+}
+
 .stickers-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
+  gap: 10px;
 }
 .sticker-item {
   border-radius: 18px;
@@ -2272,7 +2284,8 @@ button:focus-visible {
         <h2 id="modal-stickers-title">🏆 我的榮譽貼紙簿</h2>
         <button class="modal-close" data-close="modal-stickers" type="button" aria-label="關閉">✕</button>
       </div>
-      <p class="modal-desc">每累積星星或完成不同難度，就能解鎖可愛的動物貼紙喔！</p>
+      <div class="stickers-progress-bar" id="stickers-progress-text">已收集 0 / 24 張貼紙</div>
+      <p class="modal-desc">完成挑戰、累積星星、挑戰不同難度或玩打彈珠，就能收集全部 24 張可愛貼紙喔！</p>
       <div class="stickers-grid" id="stickers-grid"></div>
     </div>
   </div>
@@ -2344,14 +2357,29 @@ button:focus-visible {
 
   const STICKERS = [
     { id: 'bear', emoji: '🐻', name: '探險小熊', reqText: '完成第 1 次挑戰', check: (p) => p.gamesPlayed >= 1 },
-    { id: 'rabbit', emoji: '🐰', name: '跳跳小兔', reqText: '累積 3 顆星星', check: (p) => p.totalStars >= 3 },
-    { id: 'fox', emoji: '🦊', name: '機靈小狐狸', reqText: '累積 6 顆星星', check: (p) => p.totalStars >= 6 },
-    { id: 'panda', emoji: '🐼', name: '竹林熊貓', reqText: '累積 10 顆星星', check: (p) => p.totalStars >= 10 },
+    { id: 'chick', emoji: '🐥', name: '破殼小雞', reqText: '累積 3 顆星星', check: (p) => p.totalStars >= 3 },
+    { id: 'rabbit', emoji: '🐰', name: '跳跳小兔', reqText: '累積 8 顆星星', check: (p) => p.totalStars >= 8 },
+    { id: 'cat', emoji: '🐱', name: '乖巧小貓', reqText: '累積 15 顆星星', check: (p) => p.totalStars >= 15 },
+    { id: 'dog', emoji: '🐶', name: '元氣小狗', reqText: '完成 3 次挑戰', check: (p) => p.gamesPlayed >= 3 },
+    { id: 'fox', emoji: '🦊', name: '機靈小狐狸', reqText: '累積 25 顆星星', check: (p) => p.totalStars >= 25 },
+    { id: 'frog', emoji: '🐸', name: '彈跳青蛙', reqText: '打出第 1 顆彈珠', check: (p) => p.totalMarblesShot >= 1 },
+    { id: 'hamster', emoji: '🐹', name: '彈珠倉鼠', reqText: '累積打過 10 顆彈珠', check: (p) => p.totalMarblesShot >= 10 },
+    { id: 'squirrel', emoji: '🐿️', name: '收集松鼠', reqText: '彈珠累積贏得 20 顆星', check: (p) => p.totalPachinkoStars >= 20 },
     { id: 'owl', emoji: '🦉', name: '智慧貓頭鷹', reqText: '完成中等難度', check: (p) => p.clearedModes.includes('medium') },
     { id: 'lion', emoji: '🦁', name: '勇敢小獅子', reqText: '完成困難難度', check: (p) => p.clearedModes.includes('hard') },
-    { id: 'unicorn', emoji: '🦄', name: '彩虹獨角獸', reqText: '單局滿分 10/10', check: (p) => p.perfectGames >= 1 },
-    { id: 'rocket', emoji: '🚀', name: '星際火箭', reqText: '累積 20 顆星星', check: (p) => p.totalStars >= 20 },
-    { id: 'crown', emoji: '👑', name: '九九乘法王', reqText: '累積 35 顆星星', check: (p) => p.totalStars >= 35 },
+    { id: 'koala', emoji: '🐨', name: '微笑無尾熊', reqText: '簡單難度拿到滿分', check: (p) => (p.modeStats?.easy?.perfect || 0) >= 1 },
+    { id: 'penguin', emoji: '🐧', name: '企鵝偵探', reqText: '中等難度拿到滿分', check: (p) => (p.modeStats?.medium?.perfect || 0) >= 1 },
+    { id: 'tiger', emoji: '🐯', name: '神算小老虎', reqText: '困難難度拿到滿分', check: (p) => (p.modeStats?.hard?.perfect || 0) >= 1 },
+    { id: 'panda', emoji: '🐼', name: '竹林熊貓', reqText: '累積 40 顆星星', check: (p) => p.totalStars >= 40 },
+    { id: 'dolphin', emoji: '🐬', name: '海洋海豚', reqText: '完成 10 次挑戰', check: (p) => p.gamesPlayed >= 10 },
+    { id: 'unicorn', emoji: '🦄', name: '彩虹獨角獸', reqText: '累積 3 次滿分', check: (p) => p.perfectGames >= 3 },
+    { id: 'dino', emoji: '🦖', name: '數學小恐龍', reqText: '累積 60 顆星星', check: (p) => p.totalStars >= 60 },
+    { id: 'octopus', emoji: '🐙', name: '八爪章魚', reqText: '單局彈珠贏得 15 顆星', check: (p) => p.bestPachinkoStars >= 15 },
+    { id: 'bee', emoji: '🐝', name: '勤勞小蜜蜂', reqText: '完成 20 次挑戰', check: (p) => p.gamesPlayed >= 20 },
+    { id: 'butterfly', emoji: '🦋', name: '夢幻蝴蝶', reqText: '累積 85 顆星星', check: (p) => p.totalStars >= 85 },
+    { id: 'rocket', emoji: '🚀', name: '星際火箭', reqText: '累積 120 顆星星', check: (p) => p.totalStars >= 120 },
+    { id: 'dragon', emoji: '🐉', name: '傳說神龍', reqText: '累積 10 次滿分', check: (p) => p.perfectGames >= 10 },
+    { id: 'crown', emoji: '👑', name: '九九乘法王', reqText: '累積 180 顆星星', check: (p) => p.totalStars >= 180 },
   ];
 
   const CHEER_MESSAGES = [
@@ -2578,13 +2606,15 @@ button:focus-visible {
   function resetProfileProgress(profileId) {
     const target = profilesStore.profiles.find((p) => p.id === profileId);
     if (!target) return;
-    target.progress = createEmptyProgress();
+    target.progress = createEmptyProgress(); // Clears stars, unlockedStickers, marbles, modeStats, and history
+    localStorage.removeItem('mul99_progress');
     if (target.id === profilesStore.activeId) {
       progress = target.progress;
       state.lastHistoryId = null;
     }
     saveProfilesStore();
     updateHeaderUI();
+    renderStickersModal();
   }
 
   function formatNowShort() {
@@ -2707,6 +2737,8 @@ button:focus-visible {
     chartTabs: document.getElementById('chart-tabs'),
     chartList: document.getElementById('chart-list'),
     modalStickers: document.getElementById('modal-stickers'),
+    modalStickersTitle: document.getElementById('modal-stickers-title'),
+    stickersProgressText: document.getElementById('stickers-progress-text'),
     stickersGrid: document.getElementById('stickers-grid'),
     modalRecords: document.getElementById('modal-records'),
     modalRecordsTitle: document.getElementById('modal-records-title'),
@@ -3370,13 +3402,14 @@ button:focus-visible {
       this.SLOT_TOP = 450;
       this.SLOT_BOTTOM = 524;
 
+      // Exactly 2 slots award +1 extra marble (1 marble per slot max)
       this.slots = [
-        { stars: 5, label: '+5⭐', color: '#F43F5E' },
-        { stars: 2, label: '+2⭐', color: '#3B82F6' },
-        { stars: 1, label: '+1⭐', color: '#10B981' },
-        { stars: 3, label: '+3⭐', color: '#F59E0B' },
-        { stars: 1, label: '+1⭐', color: '#10B981' },
-        { stars: 5, label: '+5⭐', color: '#EC4899' },
+        { stars: 5, extraMarbles: 0, label: '+5⭐', color: '#F43F5E' },
+        { stars: 0, extraMarbles: 1, label: '+1🎯', color: '#06B6D4' },
+        { stars: 2, extraMarbles: 0, label: '+2⭐', color: '#3B82F6' },
+        { stars: 3, extraMarbles: 0, label: '+3⭐', color: '#F59E0B' },
+        { stars: 0, extraMarbles: 1, label: '+1🎯', color: '#06B6D4' },
+        { stars: 5, extraMarbles: 0, label: '+5⭐', color: '#EC4899' },
       ];
 
       this.pegs = this.buildPegs();
@@ -3784,32 +3817,44 @@ button:focus-visible {
         let idx = Math.floor((ball.x - this.LEFT) / slotW);
         idx = Math.max(0, Math.min(this.slots.length - 1, idx));
         const slot = this.slots[idx];
-        const gained = ball.rainbow ? slot.stars * 2 : slot.stars;
+        const extraMarbles = slot.extraMarbles || 0;
+        let gainedStars = ball.rainbow ? slot.stars * 2 : slot.stars;
+        // Rainbow marble on a +1 marble slot still strictly awards 1 marble, plus +2⭐ bonus
+        if (extraMarbles > 0 && ball.rainbow) {
+          gainedStars += 2;
+        }
 
-        this.onMarbleScored(ball.x, this.SLOT_TOP - 10, gained, ball.rainbow);
+        this.onMarbleScored(ball.x, this.SLOT_TOP - 10, gainedStars, extraMarbles, ball.rainbow);
       }
     }
 
-    onMarbleScored(x, y, gained, wasRainbow) {
-      this.wonStars += gained;
-      progress.totalStars += gained;
+    onMarbleScored(x, y, gainedStars, extraMarbles, wasRainbow) {
+      this.wonStars += gainedStars;
+      progress.totalStars += gainedStars;
       progress.totalMarblesShot += 1;
-      progress.totalPachinkoStars += gained;
+      progress.totalPachinkoStars += gainedStars;
       if (this.wonStars > progress.bestPachinkoStars) {
         progress.bestPachinkoStars = this.wonStars;
       }
 
-      // Consume marble from both live queue and persistent marble bank immediately
+      // Consume current marble from both live queue and persistent marble bank immediately
       this.queue.shift();
       progress.savedMarbles.shift();
 
-      // Update latest history item with pachinko bonus stars
-      if (state.lastHistoryId) {
-        const rec = progress.history.find((h) => h.id === state.lastHistoryId);
-        if (rec) rec.pachinkoStars = (rec.pachinkoStars || 0) + gained;
+      // If landed in a +1 marble slot, grant strictly 1 normal marble
+      if (extraMarbles > 0) {
+        const bonusMarble = { rainbow: false, boosted: false };
+        this.queue.push(bonusMarble);
+        progress.savedMarbles.push(bonusMarble);
       }
 
-      // Check if bonus stars unlocked a new sticker!
+      // Update latest history item with pachinko bonus stars
+      if (state.lastHistoryId && gainedStars > 0) {
+        const rec = progress.history.find((h) => h.id === state.lastHistoryId);
+        if (rec) rec.pachinkoStars = (rec.pachinkoStars || 0) + gainedStars;
+      }
+
+      // Check if bonus stars / marbles unlocked a new sticker!
       STICKERS.forEach((st) => {
         if (!progress.unlockedStickers.includes(st.id) && st.check(progress)) {
           progress.unlockedStickers.push(st.id);
@@ -3821,20 +3866,30 @@ button:focus-visible {
       updateHeaderUI();
       el.pachinkoWonStars.textContent = String(this.wonStars);
 
+      let floatLabel = wasRainbow ? `🌈 +${gainedStars} ⭐` : `+${gainedStars} ⭐`;
+      if (extraMarbles > 0) {
+        floatLabel = gainedStars > 0 ? `+1 🎯 +${gainedStars}⭐` : '+1 🎯 彈珠！';
+      }
+
       this.floatingTexts.push({
-        x: Math.max(55, Math.min(this.RIGHT_PLAY - 55, x)),
+        x: Math.max(65, Math.min(this.RIGHT_PLAY - 65, x)),
         y,
-        text: wasRainbow ? `🌈 +${gained} ⭐` : `+${gained} ⭐`,
+        text: floatLabel,
         life: 1,
       });
 
-      if (gained >= 5) {
+      if (extraMarbles > 0) {
+        sfx.jackpot();
+        el.pachinkoStatusText.textContent = gainedStars > 0
+          ? `太幸運了！再送 1 顆彈珠，彩虹加碼 +${gainedStars}⭐！🎯`
+          : '太幸運了！中了彈珠獎勵，再送 1 顆彈珠！🎯';
+      } else if (gainedStars >= 5) {
         sfx.jackpot();
         launchConfetti();
-        el.pachinkoStatusText.textContent = `哇！！中了超級大獎 +${gained} 顆星星！🎉`;
+        el.pachinkoStatusText.textContent = `哇！！中了超級大獎 +${gainedStars} 顆星星！🎉`;
       } else {
         sfx.correct();
-        el.pachinkoStatusText.textContent = `太棒了！獲得 +${gained} 顆星星！⭐`;
+        el.pachinkoStatusText.textContent = `太棒了！獲得 +${gainedStars} 顆星星！⭐`;
       }
 
       this.activeBall = null;
@@ -4079,6 +4134,11 @@ button:focus-visible {
   }
 
   function renderStickersModal() {
+    const active = getActiveProfile();
+    el.modalStickersTitle.textContent = `🏆 ${active.avatar} ${active.name} 的榮譽貼紙簿`;
+    const unlockedCount = progress.unlockedStickers.filter((id) => STICKERS.some((s) => s.id === id)).length;
+    el.stickersProgressText.textContent = `已收集 ${unlockedCount} / ${STICKERS.length} 張貼紙`;
+
     el.stickersGrid.innerHTML = '';
     STICKERS.forEach((st) => {
       const unlocked = progress.unlockedStickers.includes(st.id);

@@ -1487,10 +1487,22 @@ button:focus-visible {
 }
 
 /* Sticker Book Modal */
+.stickers-progress-bar {
+  display: inline-block;
+  background: #FEF3C7;
+  border: 2px solid #FBBF24;
+  border-radius: 999px;
+  padding: 5px 14px;
+  margin-bottom: 10px;
+  font-size: 0.9rem;
+  font-weight: 900;
+  color: #B45309;
+}
+
 .stickers-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
+  gap: 10px;
 }
 .sticker-item {
   border-radius: 18px;
