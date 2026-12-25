@@ -9,30 +9,59 @@
   const ALL_TABLES = [2, 3, 4, 5, 6, 7, 8, 9];
 
   const STICKERS = [
+    // 初階起步
     { id: 'bear', emoji: '🐻', name: '探險小熊', reqText: '完成第 1 次挑戰', check: (p) => p.gamesPlayed >= 1 },
     { id: 'chick', emoji: '🐥', name: '破殼小雞', reqText: '累積 3 顆星星', check: (p) => p.totalStars >= 3 },
-    { id: 'rabbit', emoji: '🐰', name: '跳跳小兔', reqText: '累積 8 顆星星', check: (p) => p.totalStars >= 8 },
-    { id: 'cat', emoji: '🐱', name: '乖巧小貓', reqText: '累積 15 顆星星', check: (p) => p.totalStars >= 15 },
-    { id: 'dog', emoji: '🐶', name: '元氣小狗', reqText: '完成 3 次挑戰', check: (p) => p.gamesPlayed >= 3 },
-    { id: 'fox', emoji: '🦊', name: '機靈小狐狸', reqText: '累積 25 顆星星', check: (p) => p.totalStars >= 25 },
     { id: 'frog', emoji: '🐸', name: '彈跳青蛙', reqText: '打出第 1 顆彈珠', check: (p) => p.totalMarblesShot >= 1 },
-    { id: 'hamster', emoji: '🐹', name: '彈珠倉鼠', reqText: '累積打過 10 顆彈珠', check: (p) => p.totalMarblesShot >= 10 },
-    { id: 'squirrel', emoji: '🐿️', name: '收集松鼠', reqText: '彈珠累積贏得 20 顆星', check: (p) => p.totalPachinkoStars >= 20 },
+    { id: 'strawberry', emoji: '🍓', name: '甜心草莓', reqText: '累積 6 顆星星', check: (p) => p.totalStars >= 6 },
+    { id: 'rabbit', emoji: '🐰', name: '跳跳小兔', reqText: '完成 2 次挑戰', check: (p) => p.gamesPlayed >= 2 },
+    { id: 'cat', emoji: '🐱', name: '乖巧小貓', reqText: '累積 10 顆星星', check: (p) => p.totalStars >= 10 },
+    { id: 'dog', emoji: '🐶', name: '元氣小狗', reqText: '完成 3 次挑戰', check: (p) => p.gamesPlayed >= 3 },
+    { id: 'icecream', emoji: '🍦', name: '甜筒冰淇淋', reqText: '打過 5 顆彈珠', check: (p) => p.totalMarblesShot >= 5 },
     { id: 'owl', emoji: '🦉', name: '智慧貓頭鷹', reqText: '完成中等難度', check: (p) => p.clearedModes.includes('medium') },
     { id: 'lion', emoji: '🦁', name: '勇敢小獅子', reqText: '完成困難難度', check: (p) => p.clearedModes.includes('hard') },
     { id: 'koala', emoji: '🐨', name: '微笑無尾熊', reqText: '簡單難度拿到滿分', check: (p) => (p.modeStats?.easy?.perfect || 0) >= 1 },
     { id: 'penguin', emoji: '🐧', name: '企鵝偵探', reqText: '中等難度拿到滿分', check: (p) => (p.modeStats?.medium?.perfect || 0) >= 1 },
     { id: 'tiger', emoji: '🐯', name: '神算小老虎', reqText: '困難難度拿到滿分', check: (p) => (p.modeStats?.hard?.perfect || 0) >= 1 },
+    { id: 'donut', emoji: '🍩', name: '糖霜甜甜圈', reqText: '累積 15 顆星星', check: (p) => p.totalStars >= 15 },
+    { id: 'hamster', emoji: '🐹', name: '彈珠倉鼠', reqText: '累積打過 10 顆彈珠', check: (p) => p.totalMarblesShot >= 10 },
+    { id: 'fox', emoji: '🦊', name: '機靈小狐狸', reqText: '累積 22 顆星星', check: (p) => p.totalStars >= 22 },
+
+    // 進階探險
+    { id: 'monkey', emoji: '🐵', name: '調皮小猴', reqText: '完成 5 次挑戰', check: (p) => p.gamesPlayed >= 5 },
+    { id: 'squirrel', emoji: '🐿️', name: '收集松鼠', reqText: '彈珠累積贏得 20 顆星', check: (p) => p.totalPachinkoStars >= 20 },
+    { id: 'cupcake', emoji: '🧁', name: '派對杯子蛋糕', reqText: '累積 30 顆星星', check: (p) => p.totalStars >= 30 },
+    { id: 'turtle', emoji: '🐢', name: '穩重小烏龜', reqText: '簡單難度完成 5 次', check: (p) => (p.modeStats?.easy?.played || 0) >= 5 },
+    { id: 'hedgehog', emoji: '🦔', name: '可愛刺蝟', reqText: '中等難度完成 5 次', check: (p) => (p.modeStats?.medium?.played || 0) >= 5 },
+    { id: 'otter', emoji: '🦦', name: '聰明水獺', reqText: '困難難度完成 5 次', check: (p) => (p.modeStats?.hard?.played || 0) >= 5 },
     { id: 'panda', emoji: '🐼', name: '竹林熊貓', reqText: '累積 40 顆星星', check: (p) => p.totalStars >= 40 },
+    { id: 'pizza', emoji: '🍕', name: '起司披薩', reqText: '累積打過 20 顆彈珠', check: (p) => p.totalMarblesShot >= 20 },
     { id: 'dolphin', emoji: '🐬', name: '海洋海豚', reqText: '完成 10 次挑戰', check: (p) => p.gamesPlayed >= 10 },
     { id: 'unicorn', emoji: '🦄', name: '彩虹獨角獸', reqText: '累積 3 次滿分', check: (p) => p.perfectGames >= 3 },
-    { id: 'dino', emoji: '🦖', name: '數學小恐龍', reqText: '累積 60 顆星星', check: (p) => p.totalStars >= 60 },
-    { id: 'octopus', emoji: '🐙', name: '八爪章魚', reqText: '單局彈珠贏得 15 顆星', check: (p) => p.bestPachinkoStars >= 15 },
+    { id: 'elephant', emoji: '🐘', name: '大力小象', reqText: '累積 55 顆星星', check: (p) => p.totalStars >= 55 },
+    { id: 'lollipop', emoji: '🍭', name: '七彩棒棒糖', reqText: '單局彈珠贏得 12 顆星', check: (p) => p.bestPachinkoStars >= 12 },
+    { id: 'dino', emoji: '🦖', name: '數學小恐龍', reqText: '累積 70 顆星星', check: (p) => p.totalStars >= 70 },
+    { id: 'giraffe', emoji: '🦒', name: '高高長頸鹿', reqText: '完成 15 次挑戰', check: (p) => p.gamesPlayed >= 15 },
+    { id: 'pancake', emoji: '🥞', name: '蜂蜜鬆餅', reqText: '彈珠累積贏得 45 顆星', check: (p) => p.totalPachinkoStars >= 45 },
+    { id: 'octopus', emoji: '🐙', name: '八爪章魚', reqText: '單局彈珠贏得 18 顆星', check: (p) => p.bestPachinkoStars >= 18 },
+
+    // 高手殿堂
+    { id: 'hippo', emoji: '🦛', name: '微笑河馬', reqText: '累積 90 顆星星', check: (p) => p.totalStars >= 90 },
     { id: 'bee', emoji: '🐝', name: '勤勞小蜜蜂', reqText: '完成 20 次挑戰', check: (p) => p.gamesPlayed >= 20 },
-    { id: 'butterfly', emoji: '🦋', name: '夢幻蝴蝶', reqText: '累積 85 顆星星', check: (p) => p.totalStars >= 85 },
-    { id: 'rocket', emoji: '🚀', name: '星際火箭', reqText: '累積 120 顆星星', check: (p) => p.totalStars >= 120 },
-    { id: 'dragon', emoji: '🐉', name: '傳說神龍', reqText: '累積 10 次滿分', check: (p) => p.perfectGames >= 10 },
-    { id: 'crown', emoji: '👑', name: '九九乘法王', reqText: '累積 180 顆星星', check: (p) => p.totalStars >= 180 },
+    { id: 'boba', emoji: '🧋', name: '珍珠奶茶', reqText: '累積打過 40 顆彈珠', check: (p) => p.totalMarblesShot >= 40 },
+    { id: 'whale', emoji: '🐳', name: '噴水小鯨魚', reqText: '累積 5 次滿分', check: (p) => p.perfectGames >= 5 },
+    { id: 'butterfly', emoji: '🦋', name: '夢幻蝴蝶', reqText: '累積 115 顆星星', check: (p) => p.totalStars >= 115 },
+    { id: 'rainbow', emoji: '🌈', name: '幸運彩虹', reqText: '彈珠累積贏得 80 顆星', check: (p) => p.totalPachinkoStars >= 80 },
+    { id: 'rocket', emoji: '🚀', name: '星際火箭', reqText: '累積 140 顆星星', check: (p) => p.totalStars >= 140 },
+    { id: 'ufo', emoji: '🛸', name: '神秘飛碟', reqText: '完成 30 次挑戰', check: (p) => p.gamesPlayed >= 30 },
+    { id: 'astronaut', emoji: '🧑‍🚀', name: '小小太空人', reqText: '累積打過 70 顆彈珠', check: (p) => p.totalMarblesShot >= 70 },
+    { id: 'moon', emoji: '🌙', name: '月亮仙子', reqText: '累積 175 顆星星', check: (p) => p.totalStars >= 175 },
+    { id: 'sun', emoji: '☀️', name: '光芒太陽', reqText: '累積 10 次滿分', check: (p) => p.perfectGames >= 10 },
+    { id: 'magicstar', emoji: '🌟', name: '魔法大星星', reqText: '彈珠累積贏得 130 顆星', check: (p) => p.totalPachinkoStars >= 130 },
+    { id: 'treasure', emoji: '💎', name: '鑽石寶藏', reqText: '累積 220 顆星星', check: (p) => p.totalStars >= 220 },
+    { id: 'trophy', emoji: '🏆', name: '超級獎盃', reqText: '完成 50 次挑戰', check: (p) => p.gamesPlayed >= 50 },
+    { id: 'dragon', emoji: '🐉', name: '傳說神龍', reqText: '累積 20 次滿分', check: (p) => p.perfectGames >= 20 },
+    { id: 'crown', emoji: '👑', name: '九九乘法王', reqText: '累積 300 顆星星', check: (p) => p.totalStars >= 300 },
   ];
 
   const CHEER_MESSAGES = [
@@ -1055,15 +1084,9 @@
       this.SLOT_TOP = 450;
       this.SLOT_BOTTOM = 524;
 
-      // Exactly 2 slots award +1 extra marble (1 marble per slot max)
-      this.slots = [
-        { stars: 5, extraMarbles: 0, label: '+5⭐', color: '#F43F5E' },
-        { stars: 0, extraMarbles: 1, label: '+1🎯', color: '#06B6D4' },
-        { stars: 2, extraMarbles: 0, label: '+2⭐', color: '#3B82F6' },
-        { stars: 3, extraMarbles: 0, label: '+3⭐', color: '#F59E0B' },
-        { stars: 0, extraMarbles: 1, label: '+1🎯', color: '#06B6D4' },
-        { stars: 5, extraMarbles: 0, label: '+5⭐', color: '#EC4899' },
-      ];
+      // Randomized 6-slot rewards generated every time the pachinko board opens
+      // (strictly at most 2 extra-marble slots, 1 marble per slot)
+      this.slots = this.generateRandomSlots();
 
       this.pegs = this.buildPegs();
       this.bumpers = [
@@ -1123,9 +1146,65 @@
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
 
+    generateRandomSlots() {
+      // Choose 1 or 2 extra-marble slots randomly (strictly max 2 slots, 1 marble each)
+      const marbleSlotCount = Math.random() < 0.65 ? 2 : 1;
+      const starSlotCount = 6 - marbleSlotCount;
+
+      const colorForStars = (s) => {
+        if (s >= 6) return '#EC4899';
+        if (s >= 5) return '#F43F5E';
+        if (s === 4) return '#8B5CF6';
+        if (s === 3) return '#F59E0B';
+        if (s === 2) return '#3B82F6';
+        return '#10B981';
+      };
+
+      const built = [];
+      for (let i = 0; i < marbleSlotCount; i++) {
+        built.push({
+          baseStars: 0,
+          stars: 0,
+          extraMarbles: 1,
+          isJackpot: false,
+          label: '+1🎯',
+          color: '#06B6D4',
+        });
+      }
+
+      // Always include 1 big jackpot star slot (+5 or +6) so every board feels exciting
+      const jackpotBase = pickRandom([5, 5, 6]);
+      built.push({
+        baseStars: jackpotBase,
+        stars: jackpotBase,
+        extraMarbles: 0,
+        isJackpot: true,
+        label: `+${jackpotBase}⭐`,
+        color: colorForStars(jackpotBase),
+      });
+
+      // Fill remaining star slots with varied random star values
+      const starPool = [1, 1, 2, 2, 3, 3, 4, 5];
+      for (let i = 1; i < starSlotCount; i++) {
+        const val = pickRandom(starPool);
+        built.push({
+          baseStars: val,
+          stars: val,
+          extraMarbles: 0,
+          isJackpot: val >= 5,
+          label: `+${val}⭐`,
+          color: colorForStars(val),
+        });
+      }
+
+      return shuffle(built);
+    }
+
     startFromBank() {
       this.stop();
       this.resizeHiDPI();
+      // Fresh random rewards every time the pachinko board is opened!
+      this.slots = this.generateRandomSlots();
       this.queue = progress.savedMarbles.slice();
       this.wonStars = 0;
       this.floatingTexts = [];
@@ -1158,11 +1237,17 @@
     }
 
     applySlotBoost(isBoosted) {
-      const topVal = isBoosted ? 8 : 5;
-      this.slots[0].stars = topVal;
-      this.slots[0].label = `+${topVal}⭐`;
-      this.slots[5].stars = topVal;
-      this.slots[5].label = `+${topVal}⭐`;
+      this.slots.forEach((slot) => {
+        if (slot.extraMarbles > 0) return;
+        if (slot.isJackpot) {
+          const val = isBoosted ? slot.baseStars + 3 : slot.baseStars;
+          slot.stars = val;
+          slot.label = `+${val}⭐`;
+        } else {
+          slot.stars = slot.baseStars;
+          slot.label = `+${slot.baseStars}⭐`;
+        }
+      });
     }
 
     stop() {
@@ -1197,11 +1282,11 @@
       this.renderMarbleDots();
       el.btnLaunchMarble.disabled = false;
       if (next.rainbow && next.boosted) {
-        el.pachinkoStatusText.textContent = '🌈 神算彩虹珠！進洞 ×2，兩側大獎洞升級 +8⭐！';
+        el.pachinkoStatusText.textContent = '🌈 神算彩虹珠！進洞 ×2，大獎洞再加碼！';
       } else if (next.rainbow) {
         el.pachinkoStatusText.textContent = '🌈 彩虹加倍彈珠！進洞星星直接 ×2 喔！';
       } else if (next.boosted) {
-        el.pachinkoStatusText.textContent = '🚀 困難滿分升級台！兩側大獎洞變成 +8⭐ 喔！';
+        el.pachinkoStatusText.textContent = '🚀 困難滿分升級台！大獎洞獎勵再加碼 +3⭐ 喔！';
       } else {
         el.pachinkoStatusText.textContent = '按住下方按鈕蓄力，放開發射彈珠！';
       }
