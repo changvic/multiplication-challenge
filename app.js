@@ -1037,8 +1037,8 @@
     if (ratio === 1) ms.perfect += 1;
     progress.modeStats[state.difficulty] = ms;
 
-    // Deposit earned marbles into persistent marble bank (cap at 20 to keep UI tidy)
-    progress.savedMarbles = progress.savedMarbles.concat(reward.marbles).slice(-20);
+    // Deposit earned marbles into persistent marble bank (no cap!)
+    progress.savedMarbles = progress.savedMarbles.concat(reward.marbles);
 
     // Append to recent history (keep latest 15)
     const historyId = Date.now();
@@ -1373,8 +1373,19 @@
 
     renderMarbleDots() {
       el.pachinkoMarblesLeft.innerHTML = '';
-      if (this.queue.length === 0) {
+      const total = this.queue.length;
+      if (total === 0) {
         el.pachinkoMarblesLeft.textContent = '0 顆';
+        return;
+      }
+      if (total > 12) {
+        const rainbowCount = this.queue.filter((m) => m.rainbow).length;
+        const normalCount = total - rainbowCount;
+        const summary = document.createElement('span');
+        summary.textContent = rainbowCount > 0
+          ? `共 ${total} 顆（🔵 ${normalCount} ＋ 🌈 ${rainbowCount}）`
+          : `🔵 共 ${total} 顆`;
+        el.pachinkoMarblesLeft.appendChild(summary);
         return;
       }
       this.queue.forEach((m) => {
