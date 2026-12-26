@@ -1499,6 +1499,27 @@ button:focus-visible {
   color: #B45309;
 }
 
+.sticker-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.sticker-tab {
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: #F1F5F9;
+  border: 2px solid #CBD5E1;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--text-main);
+}
+.sticker-tab.active {
+  background: #3B82F6;
+  border-color: #1D4ED8;
+  color: #FFFFFF;
+}
+
 .stickers-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -1506,7 +1527,7 @@ button:focus-visible {
 }
 .sticker-item {
   border-radius: 18px;
-  padding: 14px 10px;
+  padding: 12px 8px;
   text-align: center;
   border: 2px solid #E2E8F0;
   background: #F8FAFC;
@@ -1514,6 +1535,24 @@ button:focus-visible {
 .sticker-item.unlocked {
   background: #FFFBEB;
   border-color: #FBBF24;
+}
+.sticker-item.unlocked.tier-common { background: #ECFDF5; border-color: #34D399; }
+.sticker-item.unlocked.tier-uncommon { background: #EFF6FF; border-color: #60A5FA; }
+.sticker-item.unlocked.tier-rare { background: #FFFBEB; border-color: #FBBF24; }
+.sticker-item.unlocked.tier-epic { background: #F5F3FF; border-color: #A78BFA; }
+.sticker-item.unlocked.tier-legendary {
+  background: linear-gradient(135deg, #FEF3C7 0%, #FCE7F3 100%);
+  border-color: #EC4899;
+}
+.sticker-tier-tag {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 900;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.08);
+  color: var(--text-muted);
+  margin-bottom: 4px;
 }
 .sticker-emoji {
   font-size: 2.3rem;

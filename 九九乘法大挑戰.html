@@ -1509,6 +1509,27 @@ button:focus-visible {
   color: #B45309;
 }
 
+.sticker-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.sticker-tab {
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: #F1F5F9;
+  border: 2px solid #CBD5E1;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: var(--text-main);
+}
+.sticker-tab.active {
+  background: #3B82F6;
+  border-color: #1D4ED8;
+  color: #FFFFFF;
+}
+
 .stickers-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -1516,7 +1537,7 @@ button:focus-visible {
 }
 .sticker-item {
   border-radius: 18px;
-  padding: 14px 10px;
+  padding: 12px 8px;
   text-align: center;
   border: 2px solid #E2E8F0;
   background: #F8FAFC;
@@ -1524,6 +1545,24 @@ button:focus-visible {
 .sticker-item.unlocked {
   background: #FFFBEB;
   border-color: #FBBF24;
+}
+.sticker-item.unlocked.tier-common { background: #ECFDF5; border-color: #34D399; }
+.sticker-item.unlocked.tier-uncommon { background: #EFF6FF; border-color: #60A5FA; }
+.sticker-item.unlocked.tier-rare { background: #FFFBEB; border-color: #FBBF24; }
+.sticker-item.unlocked.tier-epic { background: #F5F3FF; border-color: #A78BFA; }
+.sticker-item.unlocked.tier-legendary {
+  background: linear-gradient(135deg, #FEF3C7 0%, #FCE7F3 100%);
+  border-color: #EC4899;
+}
+.sticker-tier-tag {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 900;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.08);
+  color: var(--text-muted);
+  margin-bottom: 4px;
 }
 .sticker-emoji {
   font-size: 2.3rem;
@@ -2284,8 +2323,16 @@ button:focus-visible {
         <h2 id="modal-stickers-title">🏆 我的榮譽貼紙簿</h2>
         <button class="modal-close" data-close="modal-stickers" type="button" aria-label="關閉">✕</button>
       </div>
-      <div class="stickers-progress-bar" id="stickers-progress-text">已收集 0 / 48 張貼紙</div>
-      <p class="modal-desc">完成挑戰、累積星星、挑戰不同難度或玩打彈珠，就能收集全部 48 張可愛貼紙喔！</p>
+      <div class="stickers-progress-bar" id="stickers-progress-text">已收集 0 / 100 張貼紙</div>
+      <p class="modal-desc">共有 5 種稀有度、100 張貼紙等你收集！完成各難度、各數字滿分與打彈珠都能解鎖喔！</p>
+      <div class="sticker-tabs" id="sticker-tabs" role="tablist" aria-label="貼紙稀有度篩選">
+        <button class="sticker-tab active" data-tier="all" type="button">全部</button>
+        <button class="sticker-tab" data-tier="common" type="button">🌿 新手</button>
+        <button class="sticker-tab" data-tier="uncommon" type="button">🌊 探險</button>
+        <button class="sticker-tab" data-tier="rare" type="button">🌟 高手</button>
+        <button class="sticker-tab" data-tier="epic" type="button">🔮 史詩</button>
+        <button class="sticker-tab" data-tier="legendary" type="button">👑 傳說</button>
+      </div>
       <div class="stickers-grid" id="stickers-grid"></div>
     </div>
   </div>
@@ -2355,60 +2402,124 @@ button:focus-visible {
   const TOTAL_QUESTIONS = 10;
   const ALL_TABLES = [2, 3, 4, 5, 6, 7, 8, 9];
 
+  const TIER_LABELS = {
+    common: '🌿 新手',
+    uncommon: '🌊 探險',
+    rare: '🌟 高手',
+    epic: '🔮 史詩',
+    legendary: '👑 傳說',
+  };
+
   const STICKERS = [
-    // 初階起步
-    { id: 'bear', emoji: '🐻', name: '探險小熊', reqText: '完成第 1 次挑戰', check: (p) => p.gamesPlayed >= 1 },
-    { id: 'chick', emoji: '🐥', name: '破殼小雞', reqText: '累積 3 顆星星', check: (p) => p.totalStars >= 3 },
-    { id: 'frog', emoji: '🐸', name: '彈跳青蛙', reqText: '打出第 1 顆彈珠', check: (p) => p.totalMarblesShot >= 1 },
-    { id: 'strawberry', emoji: '🍓', name: '甜心草莓', reqText: '累積 6 顆星星', check: (p) => p.totalStars >= 6 },
-    { id: 'rabbit', emoji: '🐰', name: '跳跳小兔', reqText: '完成 2 次挑戰', check: (p) => p.gamesPlayed >= 2 },
-    { id: 'cat', emoji: '🐱', name: '乖巧小貓', reqText: '累積 10 顆星星', check: (p) => p.totalStars >= 10 },
-    { id: 'dog', emoji: '🐶', name: '元氣小狗', reqText: '完成 3 次挑戰', check: (p) => p.gamesPlayed >= 3 },
-    { id: 'icecream', emoji: '🍦', name: '甜筒冰淇淋', reqText: '打過 5 顆彈珠', check: (p) => p.totalMarblesShot >= 5 },
-    { id: 'owl', emoji: '🦉', name: '智慧貓頭鷹', reqText: '完成中等難度', check: (p) => p.clearedModes.includes('medium') },
-    { id: 'lion', emoji: '🦁', name: '勇敢小獅子', reqText: '完成困難難度', check: (p) => p.clearedModes.includes('hard') },
-    { id: 'koala', emoji: '🐨', name: '微笑無尾熊', reqText: '簡單難度拿到滿分', check: (p) => (p.modeStats?.easy?.perfect || 0) >= 1 },
-    { id: 'penguin', emoji: '🐧', name: '企鵝偵探', reqText: '中等難度拿到滿分', check: (p) => (p.modeStats?.medium?.perfect || 0) >= 1 },
-    { id: 'tiger', emoji: '🐯', name: '神算小老虎', reqText: '困難難度拿到滿分', check: (p) => (p.modeStats?.hard?.perfect || 0) >= 1 },
-    { id: 'donut', emoji: '🍩', name: '糖霜甜甜圈', reqText: '累積 15 顆星星', check: (p) => p.totalStars >= 15 },
-    { id: 'hamster', emoji: '🐹', name: '彈珠倉鼠', reqText: '累積打過 10 顆彈珠', check: (p) => p.totalMarblesShot >= 10 },
-    { id: 'fox', emoji: '🦊', name: '機靈小狐狸', reqText: '累積 22 顆星星', check: (p) => p.totalStars >= 22 },
+    // ==================== 🌿 新手 (20張) ====================
+    { id: 'bear', tier: 'common', emoji: '🐻', name: '探險小熊', reqText: '完成第 1 次挑戰', check: (p) => p.gamesPlayed >= 1 },
+    { id: 'chick', tier: 'common', emoji: '🐥', name: '破殼小雞', reqText: '累積 5 顆星星', check: (p) => p.totalStars >= 5 },
+    { id: 'frog', tier: 'common', emoji: '🐸', name: '彈跳青蛙', reqText: '打出第 1 顆彈珠', check: (p) => p.totalMarblesShot >= 1 },
+    { id: 'strawberry', tier: 'common', emoji: '🍓', name: '甜心草莓', reqText: '累積 10 顆星星', check: (p) => p.totalStars >= 10 },
+    { id: 'rabbit', tier: 'common', emoji: '🐰', name: '跳跳小兔', reqText: '完成 2 次挑戰', check: (p) => p.gamesPlayed >= 2 },
+    { id: 'cat', tier: 'common', emoji: '🐱', name: '乖巧小貓', reqText: '累積 18 顆星星', check: (p) => p.totalStars >= 18 },
+    { id: 'dog', tier: 'common', emoji: '🐶', name: '元氣小狗', reqText: '完成 3 次挑戰', check: (p) => p.gamesPlayed >= 3 },
+    { id: 'icecream', tier: 'common', emoji: '🍦', name: '甜筒冰淇淋', reqText: '打過 5 顆彈珠', check: (p) => p.totalMarblesShot >= 5 },
+    { id: 'duck', tier: 'common', emoji: '🦆', name: '呱呱小鴨', reqText: '累積 25 顆星星', check: (p) => p.totalStars >= 25 },
+    { id: 'apple', tier: 'common', emoji: '🍎', name: '紅通通蘋果', reqText: '完成 4 次挑戰', check: (p) => p.gamesPlayed >= 4 },
+    { id: 'owl', tier: 'common', emoji: '🦉', name: '智慧貓頭鷹', reqText: '完成中等難度', check: (p) => p.clearedModes.includes('medium') },
+    { id: 'lion', tier: 'common', emoji: '🦁', name: '勇敢小獅子', reqText: '完成困難難度', check: (p) => p.clearedModes.includes('hard') },
+    { id: 'koala', tier: 'common', emoji: '🐨', name: '微笑無尾熊', reqText: '簡單難度拿到滿分', check: (p) => (p.modeStats?.easy?.perfect || 0) >= 1 },
+    { id: 'penguin', tier: 'common', emoji: '🐧', name: '企鵝偵探', reqText: '中等難度拿到滿分', check: (p) => (p.modeStats?.medium?.perfect || 0) >= 1 },
+    { id: 'tiger', tier: 'common', emoji: '🐯', name: '神算小老虎', reqText: '困難難度拿到滿分', check: (p) => (p.modeStats?.hard?.perfect || 0) >= 1 },
+    { id: 'donut', tier: 'common', emoji: '🍩', name: '糖霜甜甜圈', reqText: '累積 35 顆星星', check: (p) => p.totalStars >= 35 },
+    { id: 'hamster', tier: 'common', emoji: '🐹', name: '彈珠倉鼠', reqText: '累積打過 12 顆彈珠', check: (p) => p.totalMarblesShot >= 12 },
+    { id: 'pig', tier: 'common', emoji: '🐷', name: '粉紅小豬', reqText: '完成 5 次挑戰', check: (p) => p.gamesPlayed >= 5 },
+    { id: 'banana', tier: 'common', emoji: '🍌', name: '活力香蕉', reqText: '彈珠累積贏得 15 顆星', check: (p) => p.totalPachinkoStars >= 15 },
+    { id: 'fox', tier: 'common', emoji: '🦊', name: '機靈小狐狸', reqText: '累積 45 顆星星', check: (p) => p.totalStars >= 45 },
 
-    // 進階探險
-    { id: 'monkey', emoji: '🐵', name: '調皮小猴', reqText: '完成 5 次挑戰', check: (p) => p.gamesPlayed >= 5 },
-    { id: 'squirrel', emoji: '🐿️', name: '收集松鼠', reqText: '彈珠累積贏得 20 顆星', check: (p) => p.totalPachinkoStars >= 20 },
-    { id: 'cupcake', emoji: '🧁', name: '派對杯子蛋糕', reqText: '累積 30 顆星星', check: (p) => p.totalStars >= 30 },
-    { id: 'turtle', emoji: '🐢', name: '穩重小烏龜', reqText: '簡單難度完成 5 次', check: (p) => (p.modeStats?.easy?.played || 0) >= 5 },
-    { id: 'hedgehog', emoji: '🦔', name: '可愛刺蝟', reqText: '中等難度完成 5 次', check: (p) => (p.modeStats?.medium?.played || 0) >= 5 },
-    { id: 'otter', emoji: '🦦', name: '聰明水獺', reqText: '困難難度完成 5 次', check: (p) => (p.modeStats?.hard?.played || 0) >= 5 },
-    { id: 'panda', emoji: '🐼', name: '竹林熊貓', reqText: '累積 40 顆星星', check: (p) => p.totalStars >= 40 },
-    { id: 'pizza', emoji: '🍕', name: '起司披薩', reqText: '累積打過 20 顆彈珠', check: (p) => p.totalMarblesShot >= 20 },
-    { id: 'dolphin', emoji: '🐬', name: '海洋海豚', reqText: '完成 10 次挑戰', check: (p) => p.gamesPlayed >= 10 },
-    { id: 'unicorn', emoji: '🦄', name: '彩虹獨角獸', reqText: '累積 3 次滿分', check: (p) => p.perfectGames >= 3 },
-    { id: 'elephant', emoji: '🐘', name: '大力小象', reqText: '累積 55 顆星星', check: (p) => p.totalStars >= 55 },
-    { id: 'lollipop', emoji: '🍭', name: '七彩棒棒糖', reqText: '單局彈珠贏得 12 顆星', check: (p) => p.bestPachinkoStars >= 12 },
-    { id: 'dino', emoji: '🦖', name: '數學小恐龍', reqText: '累積 70 顆星星', check: (p) => p.totalStars >= 70 },
-    { id: 'giraffe', emoji: '🦒', name: '高高長頸鹿', reqText: '完成 15 次挑戰', check: (p) => p.gamesPlayed >= 15 },
-    { id: 'pancake', emoji: '🥞', name: '蜂蜜鬆餅', reqText: '彈珠累積贏得 45 顆星', check: (p) => p.totalPachinkoStars >= 45 },
-    { id: 'octopus', emoji: '🐙', name: '八爪章魚', reqText: '單局彈珠贏得 18 顆星', check: (p) => p.bestPachinkoStars >= 18 },
+    // ==================== 🌊 探險 (20張) ====================
+    { id: 'master2', tier: 'uncommon', emoji: '✌️', name: '2的乘法大師', reqText: '練「2」的乘法拿滿分', check: (p) => p.masteredTables.includes(2) },
+    { id: 'master3', tier: 'uncommon', emoji: '🍀', name: '3的乘法大師', reqText: '練「3」的乘法拿滿分', check: (p) => p.masteredTables.includes(3) },
+    { id: 'master4', tier: 'uncommon', emoji: '🦋', name: '4的乘法大師', reqText: '練「4」的乘法拿滿分', check: (p) => p.masteredTables.includes(4) },
+    { id: 'master5', tier: 'uncommon', emoji: '🖐️', name: '5的乘法大師', reqText: '練「5」的乘法拿滿分', check: (p) => p.masteredTables.includes(5) },
+    { id: 'monkey', tier: 'uncommon', emoji: '🐵', name: '調皮小猴', reqText: '完成 8 次挑戰', check: (p) => p.gamesPlayed >= 8 },
+    { id: 'squirrel', tier: 'uncommon', emoji: '🐿️', name: '收集松鼠', reqText: '彈珠累積贏得 35 顆星', check: (p) => p.totalPachinkoStars >= 35 },
+    { id: 'cupcake', tier: 'uncommon', emoji: '🧁', name: '派對杯子蛋糕', reqText: '累積 60 顆星星', check: (p) => p.totalStars >= 60 },
+    { id: 'turtle', tier: 'uncommon', emoji: '🐢', name: '穩重小烏龜', reqText: '簡單難度完成 5 次', check: (p) => (p.modeStats?.easy?.played || 0) >= 5 },
+    { id: 'hedgehog', tier: 'uncommon', emoji: '🦔', name: '可愛刺蝟', reqText: '中等難度完成 5 次', check: (p) => (p.modeStats?.medium?.played || 0) >= 5 },
+    { id: 'otter', tier: 'uncommon', emoji: '🦦', name: '聰明水獺', reqText: '困難難度完成 5 次', check: (p) => (p.modeStats?.hard?.played || 0) >= 5 },
+    { id: 'panda', tier: 'uncommon', emoji: '🐼', name: '竹林熊貓', reqText: '累積 80 顆星星', check: (p) => p.totalStars >= 80 },
+    { id: 'pizza', tier: 'uncommon', emoji: '🍕', name: '起司披薩', reqText: '累積打過 25 顆彈珠', check: (p) => p.totalMarblesShot >= 25 },
+    { id: 'dolphin', tier: 'uncommon', emoji: '🐬', name: '海洋海豚', reqText: '完成 12 次挑戰', check: (p) => p.gamesPlayed >= 12 },
+    { id: 'watermelon', tier: 'uncommon', emoji: '🍉', name: '清涼西瓜', reqText: '累積 100 顆星星', check: (p) => p.totalStars >= 100 },
+    { id: 'unicorn', tier: 'uncommon', emoji: '🦄', name: '彩虹獨角獸', reqText: '累積 3 次滿分', check: (p) => p.perfectGames >= 3 },
+    { id: 'elephant', tier: 'uncommon', emoji: '🐘', name: '大力小象', reqText: '累積 125 顆星星', check: (p) => p.totalStars >= 125 },
+    { id: 'lollipop', tier: 'uncommon', emoji: '🍭', name: '七彩棒棒糖', reqText: '單局彈珠贏得 15 顆星', check: (p) => p.bestPachinkoStars >= 15 },
+    { id: 'sheep', tier: 'uncommon', emoji: '🐑', name: '軟綿小羊', reqText: '累積打過 40 顆彈珠', check: (p) => p.totalMarblesShot >= 40 },
+    { id: 'dino', tier: 'uncommon', emoji: '🦖', name: '數學小恐龍', reqText: '累積 150 顆星星', check: (p) => p.totalStars >= 150 },
+    { id: 'giraffe', tier: 'uncommon', emoji: '🦒', name: '高高長頸鹿', reqText: '完成 16 次挑戰', check: (p) => p.gamesPlayed >= 16 },
 
-    // 高手殿堂
-    { id: 'hippo', emoji: '🦛', name: '微笑河馬', reqText: '累積 90 顆星星', check: (p) => p.totalStars >= 90 },
-    { id: 'bee', emoji: '🐝', name: '勤勞小蜜蜂', reqText: '完成 20 次挑戰', check: (p) => p.gamesPlayed >= 20 },
-    { id: 'boba', emoji: '🧋', name: '珍珠奶茶', reqText: '累積打過 40 顆彈珠', check: (p) => p.totalMarblesShot >= 40 },
-    { id: 'whale', emoji: '🐳', name: '噴水小鯨魚', reqText: '累積 5 次滿分', check: (p) => p.perfectGames >= 5 },
-    { id: 'butterfly', emoji: '🦋', name: '夢幻蝴蝶', reqText: '累積 115 顆星星', check: (p) => p.totalStars >= 115 },
-    { id: 'rainbow', emoji: '🌈', name: '幸運彩虹', reqText: '彈珠累積贏得 80 顆星', check: (p) => p.totalPachinkoStars >= 80 },
-    { id: 'rocket', emoji: '🚀', name: '星際火箭', reqText: '累積 140 顆星星', check: (p) => p.totalStars >= 140 },
-    { id: 'ufo', emoji: '🛸', name: '神秘飛碟', reqText: '完成 30 次挑戰', check: (p) => p.gamesPlayed >= 30 },
-    { id: 'astronaut', emoji: '🧑‍🚀', name: '小小太空人', reqText: '累積打過 70 顆彈珠', check: (p) => p.totalMarblesShot >= 70 },
-    { id: 'moon', emoji: '🌙', name: '月亮仙子', reqText: '累積 175 顆星星', check: (p) => p.totalStars >= 175 },
-    { id: 'sun', emoji: '☀️', name: '光芒太陽', reqText: '累積 10 次滿分', check: (p) => p.perfectGames >= 10 },
-    { id: 'magicstar', emoji: '🌟', name: '魔法大星星', reqText: '彈珠累積贏得 130 顆星', check: (p) => p.totalPachinkoStars >= 130 },
-    { id: 'treasure', emoji: '💎', name: '鑽石寶藏', reqText: '累積 220 顆星星', check: (p) => p.totalStars >= 220 },
-    { id: 'trophy', emoji: '🏆', name: '超級獎盃', reqText: '完成 50 次挑戰', check: (p) => p.gamesPlayed >= 50 },
-    { id: 'dragon', emoji: '🐉', name: '傳說神龍', reqText: '累積 20 次滿分', check: (p) => p.perfectGames >= 20 },
-    { id: 'crown', emoji: '👑', name: '九九乘法王', reqText: '累積 300 顆星星', check: (p) => p.totalStars >= 300 },
+    // ==================== 🌟 高手 (20張) ====================
+    { id: 'master6', tier: 'rare', emoji: '🎲', name: '6的乘法大師', reqText: '練「6」的乘法拿滿分', check: (p) => p.masteredTables.includes(6) },
+    { id: 'master7', tier: 'rare', emoji: '🌈', name: '7的乘法大師', reqText: '練「7」的乘法拿滿分', check: (p) => p.masteredTables.includes(7) },
+    { id: 'master8', tier: 'rare', emoji: '🐙', name: '8的乘法大師', reqText: '練「8」的乘法拿滿分', check: (p) => p.masteredTables.includes(8) },
+    { id: 'master9', tier: 'rare', emoji: '🦊', name: '9的乘法大師', reqText: '練「9」的乘法拿滿分', check: (p) => p.masteredTables.includes(9) },
+    { id: 'random_pro', tier: 'rare', emoji: '🎰', name: '完全隨機大師', reqText: '完全隨機模式拿到滿分', check: (p) => p.randomPerfect >= 1 },
+    { id: 'pancake', tier: 'rare', emoji: '🥞', name: '蜂蜜鬆餅', reqText: '彈珠累積贏得 80 顆星', check: (p) => p.totalPachinkoStars >= 80 },
+    { id: 'octopus', tier: 'rare', emoji: '🦑', name: '深海烏賊', reqText: '單局彈珠贏得 22 顆星', check: (p) => p.bestPachinkoStars >= 22 },
+    { id: 'hippo', tier: 'rare', emoji: '🦛', name: '微笑河馬', reqText: '累積 190 顆星星', check: (p) => p.totalStars >= 190 },
+    { id: 'bee', tier: 'rare', emoji: '🐝', name: '勤勞小蜜蜂', reqText: '完成 22 次挑戰', check: (p) => p.gamesPlayed >= 22 },
+    { id: 'boba', tier: 'rare', emoji: '🧋', name: '珍珠奶茶', reqText: '累積打過 60 顆彈珠', check: (p) => p.totalMarblesShot >= 60 },
+    { id: 'whale', tier: 'rare', emoji: '🐳', name: '噴水小鯨魚', reqText: '累積 8 次滿分', check: (p) => p.perfectGames >= 8 },
+    { id: 'butterfly', tier: 'rare', emoji: '🌸', name: '櫻花精靈', reqText: '累積 240 顆星星', check: (p) => p.totalStars >= 240 },
+    { id: 'rainbow', tier: 'rare', emoji: '🌠', name: '許願流星', reqText: '彈珠累積贏得 140 顆星', check: (p) => p.totalPachinkoStars >= 140 },
+    { id: 'deer', tier: 'rare', emoji: '🦌', name: '森林小鹿', reqText: '簡單難度完成 15 次', check: (p) => (p.modeStats?.easy?.played || 0) >= 15 },
+    { id: 'raccoon', tier: 'rare', emoji: '🦝', name: '機智浣熊', reqText: '中等難度完成 15 次', check: (p) => (p.modeStats?.medium?.played || 0) >= 15 },
+    { id: 'wolf', tier: 'rare', emoji: '🐺', name: '銀月小狼', reqText: '困難難度完成 12 次', check: (p) => (p.modeStats?.hard?.played || 0) >= 12 },
+    { id: 'burger', tier: 'rare', emoji: '🍔', name: '超級漢堡', reqText: '累積 300 顆星星', check: (p) => p.totalStars >= 300 },
+    { id: 'fries', tier: 'rare', emoji: '🍟', name: '金黃薯條', reqText: '累積打過 90 顆彈珠', check: (p) => p.totalMarblesShot >= 90 },
+    { id: 'flamingo', tier: 'rare', emoji: '🦩', name: '粉紅紅鶴', reqText: '完成 30 次挑戰', check: (p) => p.gamesPlayed >= 30 },
+    { id: 'rocket', tier: 'rare', emoji: '🚀', name: '星際火箭', reqText: '累積 380 顆星星', check: (p) => p.totalStars >= 380 },
+
+    // ==================== 🔮 史詩 (20張) ====================
+    { id: 'ufo', tier: 'epic', emoji: '🛸', name: '神秘飛碟', reqText: '完成 40 次挑戰', check: (p) => p.gamesPlayed >= 40 },
+    { id: 'astronaut', tier: 'epic', emoji: '🧑‍🚀', name: '小小太空人', reqText: '累積打過 130 顆彈珠', check: (p) => p.totalMarblesShot >= 130 },
+    { id: 'moon', tier: 'epic', emoji: '🌙', name: '月亮仙子', reqText: '累積 480 顆星星', check: (p) => p.totalStars >= 480 },
+    { id: 'sun', tier: 'epic', emoji: '☀️', name: '光芒太陽', reqText: '累積 15 次滿分', check: (p) => p.perfectGames >= 15 },
+    { id: 'magicstar', tier: 'epic', emoji: '🌟', name: '魔法大星星', reqText: '彈珠累積贏得 250 顆星', check: (p) => p.totalPachinkoStars >= 250 },
+    { id: 'shark', tier: 'epic', emoji: '🦈', name: '海洋大白鯊', reqText: '單局彈珠贏得 30 顆星', check: (p) => p.bestPachinkoStars >= 30 },
+    { id: 'eagle', tier: 'epic', emoji: '🦅', name: '天空老鷹', reqText: '困難難度滿分 5 次', check: (p) => (p.modeStats?.hard?.perfect || 0) >= 5 },
+    { id: 'peacock', tier: 'epic', emoji: '🦚', name: '華麗孔雀', reqText: '中等難度滿分 10 次', check: (p) => (p.modeStats?.medium?.perfect || 0) >= 10 },
+    { id: 'sushi', tier: 'epic', emoji: '🍣', name: '豪華壽司', reqText: '累積 600 顆星星', check: (p) => p.totalStars >= 600 },
+    { id: 'ramen', tier: 'epic', emoji: '🍜', name: '元氣拉麵', reqText: '完成 55 次挑戰', check: (p) => p.gamesPlayed >= 55 },
+    { id: 'cake', tier: 'epic', emoji: '🎂', name: '慶典大蛋糕', reqText: '累積 25 次滿分', check: (p) => p.perfectGames >= 25 },
+    { id: 'robot', tier: 'epic', emoji: '🤖', name: '計算機器人', reqText: '完全隨機滿分 5 次', check: (p) => p.randomPerfect >= 5 },
+    { id: 'mermaid', tier: 'epic', emoji: '🧜‍♀️', name: '人魚公主', reqText: '累積 750 顆星星', check: (p) => p.totalStars >= 750 },
+    { id: 'wizard', tier: 'epic', emoji: '🧙', name: '數學大法師', reqText: '累積打過 180 顆彈珠', check: (p) => p.totalMarblesShot >= 180 },
+    { id: 'comet', tier: 'epic', emoji: '☄️', name: '火焰彗星', reqText: '彈珠累積贏得 420 顆星', check: (p) => p.totalPachinkoStars >= 420 },
+    { id: 'trex', tier: 'epic', emoji: '🦕', name: '長頸腕龍', reqText: '完成 70 次挑戰', check: (p) => p.gamesPlayed >= 70 },
+    { id: 'castle', tier: 'epic', emoji: '🏰', name: '夢幻城堡', reqText: '累積 900 顆星星', check: (p) => p.totalStars >= 900 },
+    { id: 'carousel', tier: 'epic', emoji: '🎠', name: '旋轉木馬', reqText: '單局彈珠贏得 40 顆星', check: (p) => p.bestPachinkoStars >= 40 },
+    { id: 'ferris', tier: 'epic', emoji: '🎡', name: '星光摩天輪', reqText: '累積打過 240 顆彈珠', check: (p) => p.totalMarblesShot >= 240 },
+    { id: 'treasure', tier: 'epic', emoji: '💎', name: '鑽石寶藏', reqText: '累積 1100 顆星星', check: (p) => p.totalStars >= 1100 },
+
+    // ==================== 👑 傳說 (20張) ====================
+    { id: 'all_tables', tier: 'legendary', emoji: '📜', name: '九九全制霸卷軸', reqText: '2～9 乘法全部拿過滿分', check: (p) => ALL_TABLES.every((t) => p.masteredTables.includes(t)) },
+    { id: 'trophy', tier: 'legendary', emoji: '🏆', name: '超級獎盃', reqText: '完成 90 次挑戰', check: (p) => p.gamesPlayed >= 90 },
+    { id: 'dragon', tier: 'legendary', emoji: '🐉', name: '傳說神龍', reqText: '累積 40 次滿分', check: (p) => p.perfectGames >= 40 },
+    { id: 'phoenix', tier: 'legendary', emoji: '🔥', name: '不死鳳凰', reqText: '困難難度滿分 15 次', check: (p) => (p.modeStats?.hard?.perfect || 0) >= 15 },
+    { id: 'saturn', tier: 'legendary', emoji: '🪐', name: '土星光環', reqText: '累積 1350 顆星星', check: (p) => p.totalStars >= 1350 },
+    { id: 'galaxy', tier: 'legendary', emoji: '🌌', name: '銀河守護者', reqText: '彈珠累積贏得 700 顆星', check: (p) => p.totalPachinkoStars >= 700 },
+    { id: 'circus', tier: 'legendary', emoji: '🎪', name: '夜市彈珠大王', reqText: '累積打過 320 顆彈珠', check: (p) => p.totalMarblesShot >= 320 },
+    { id: 'medal', tier: 'legendary', emoji: '🏅', name: '百場榮譽勳章', reqText: '完成 110 次挑戰', check: (p) => p.gamesPlayed >= 110 },
+    { id: 'genie', tier: 'legendary', emoji: '🧞', name: '神燈精靈', reqText: '完全隨機滿分 15 次', check: (p) => p.randomPerfect >= 15 },
+    { id: 'crystal', tier: 'legendary', emoji: '🔮', name: '預言水晶球', reqText: '累積 1650 顆星星', check: (p) => p.totalStars >= 1650 },
+    { id: 'superhero', tier: 'legendary', emoji: '🦸', name: '數學超人', reqText: '累積 60 次滿分', check: (p) => p.perfectGames >= 60 },
+    { id: 'golden_egg', tier: 'legendary', emoji: '🥚', name: '黃金奇蹟蛋', reqText: '單局彈珠贏得 55 顆星', check: (p) => p.bestPachinkoStars >= 55 },
+    { id: 'lightning', tier: 'legendary', emoji: '⚡', name: '閃電神算手', reqText: '困難難度滿分 30 次', check: (p) => (p.modeStats?.hard?.perfect || 0) >= 30 },
+    { id: 'aurora', tier: 'legendary', emoji: '🎇', name: '極光煙火', reqText: '累積 2000 顆星星', check: (p) => p.totalStars >= 2000 },
+    { id: 'pachinko_god', tier: 'legendary', emoji: '🎯', name: '百發百中彈珠神', reqText: '累積打過 450 顆彈珠', check: (p) => p.totalMarblesShot >= 450 },
+    { id: 'million_star', tier: 'legendary', emoji: '💫', name: '千星彈珠傳奇', reqText: '彈珠累積贏得 1200 顆星', check: (p) => p.totalPachinkoStars >= 1200 },
+    { id: 'grandmaster', tier: 'legendary', emoji: '🎓', name: '小小數學博士', reqText: '完成 160 次挑戰', check: (p) => p.gamesPlayed >= 160 },
+    { id: 'century_perfect', tier: 'legendary', emoji: '💯', name: '百次滿分王者', reqText: '累積 100 次滿分', check: (p) => p.perfectGames >= 100 },
+    { id: 'cosmos', tier: 'legendary', emoji: '🌍', name: '宇宙探險家', reqText: '累積 2800 顆星星', check: (p) => p.totalStars >= 2800 },
+    { id: 'crown', tier: 'legendary', emoji: '👑', name: '終極九九乘法王', reqText: '累積 3500 顆星星', check: (p) => p.totalStars >= 3500 },
   ];
 
   const CHEER_MESSAGES = [
@@ -2530,6 +2641,8 @@ button:focus-visible {
       totalPachinkoStars: 0,
       bestPachinkoStars: 0,
       savedMarbles: [],
+      masteredTables: [],
+      randomPerfect: 0,
       modeStats: {
         easy: defaultModeStat(),
         medium: defaultModeStat(),
@@ -2551,6 +2664,8 @@ button:focus-visible {
       totalPachinkoStars: Number(raw.totalPachinkoStars) || 0,
       bestPachinkoStars: Number(raw.bestPachinkoStars) || 0,
       savedMarbles: Array.isArray(raw.savedMarbles) ? raw.savedMarbles : [],
+      masteredTables: Array.isArray(raw.masteredTables) ? raw.masteredTables : [],
+      randomPerfect: Number(raw.randomPerfect) || 0,
       modeStats: {
         easy: { ...defaultModeStat(), ...(ms.easy || {}) },
         medium: { ...defaultModeStat(), ...(ms.medium || {}) },
@@ -2675,6 +2790,7 @@ button:focus-visible {
     pachinkoPlayed: false,
     lastHistoryId: null,
     selectedNewAvatar: '🐻',
+    activeStickerTier: 'all',
   };
 
   /* -------------------- DOM REFERENCES -------------------- */
@@ -2768,6 +2884,7 @@ button:focus-visible {
     modalStickers: document.getElementById('modal-stickers'),
     modalStickersTitle: document.getElementById('modal-stickers-title'),
     stickersProgressText: document.getElementById('stickers-progress-text'),
+    stickerTabs: document.querySelectorAll('.sticker-tab'),
     stickersGrid: document.getElementById('stickers-grid'),
     modalRecords: document.getElementById('modal-records'),
     modalRecordsTitle: document.getElementById('modal-records-title'),
@@ -3293,6 +3410,15 @@ button:focus-visible {
     progress.gamesPlayed += 1;
     if (ratio === 1 && total >= TOTAL_QUESTIONS) {
       progress.perfectGames += 1;
+      if (state.isRandomAll) {
+        progress.randomPerfect += 1;
+      } else if (state.selectedTables.length <= 2) {
+        state.selectedTables.forEach((t) => {
+          if (!progress.masteredTables.includes(t)) {
+            progress.masteredTables.push(t);
+          }
+        });
+      }
     }
     if (!progress.clearedModes.includes(state.difficulty)) {
       progress.clearedModes.push(state.difficulty);
@@ -4224,12 +4350,21 @@ button:focus-visible {
     const unlockedCount = progress.unlockedStickers.filter((id) => STICKERS.some((s) => s.id === id)).length;
     el.stickersProgressText.textContent = `已收集 ${unlockedCount} / ${STICKERS.length} 張貼紙`;
 
+    el.stickerTabs.forEach((tab) => {
+      tab.classList.toggle('active', tab.dataset.tier === state.activeStickerTier);
+    });
+
+    const filtered = state.activeStickerTier === 'all'
+      ? STICKERS
+      : STICKERS.filter((st) => st.tier === state.activeStickerTier);
+
     el.stickersGrid.innerHTML = '';
-    STICKERS.forEach((st) => {
+    filtered.forEach((st) => {
       const unlocked = progress.unlockedStickers.includes(st.id);
       const item = document.createElement('div');
-      item.className = `sticker-item ${unlocked ? 'unlocked' : ''}`;
+      item.className = `sticker-item ${unlocked ? `unlocked tier-${st.tier}` : ''}`;
       item.innerHTML = `
+        <div class="sticker-tier-tag">${TIER_LABELS[st.tier] || ''}</div>
         <div class="sticker-emoji">${st.emoji}</div>
         <div class="sticker-name">${unlocked ? st.name : '？？？'}</div>
         <div class="sticker-req">${unlocked ? '✅ 已解鎖' : st.reqText}</div>
@@ -4511,6 +4646,14 @@ button:focus-visible {
     el.btnOpenStickers.addEventListener('click', () => {
       renderStickersModal();
       openModal(el.modalStickers);
+    });
+
+    el.stickerTabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        sfx.click();
+        state.activeStickerTier = tab.dataset.tier;
+        renderStickersModal();
+      });
     });
 
     el.btnResetRecords.addEventListener('click', () => {

@@ -421,8 +421,16 @@
         <h2 id="modal-stickers-title">🏆 我的榮譽貼紙簿</h2>
         <button class="modal-close" data-close="modal-stickers" type="button" aria-label="關閉">✕</button>
       </div>
-      <div class="stickers-progress-bar" id="stickers-progress-text">已收集 0 / 48 張貼紙</div>
-      <p class="modal-desc">完成挑戰、累積星星、挑戰不同難度或玩打彈珠，就能收集全部 48 張可愛貼紙喔！</p>
+      <div class="stickers-progress-bar" id="stickers-progress-text">已收集 0 / 100 張貼紙</div>
+      <p class="modal-desc">共有 5 種稀有度、100 張貼紙等你收集！完成各難度、各數字滿分與打彈珠都能解鎖喔！</p>
+      <div class="sticker-tabs" id="sticker-tabs" role="tablist" aria-label="貼紙稀有度篩選">
+        <button class="sticker-tab active" data-tier="all" type="button">全部</button>
+        <button class="sticker-tab" data-tier="common" type="button">🌿 新手</button>
+        <button class="sticker-tab" data-tier="uncommon" type="button">🌊 探險</button>
+        <button class="sticker-tab" data-tier="rare" type="button">🌟 高手</button>
+        <button class="sticker-tab" data-tier="epic" type="button">🔮 史詩</button>
+        <button class="sticker-tab" data-tier="legendary" type="button">👑 傳說</button>
+      </div>
       <div class="stickers-grid" id="stickers-grid"></div>
     </div>
   </div>
